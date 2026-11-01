@@ -20,6 +20,7 @@ import { MeetingsView } from '@/components/views/MeetingsView';
 import { ProjectsFinancialView } from '@/components/views/ProjectsFinancialView';
 import { AnalyticsView } from '@/components/views/AnalyticsView';
 import { TasksView } from '@/components/views/TasksView';
+import { TemplatesView } from '@/components/views/TemplatesView';
 
 // Modals
 import { NewLeadModal } from '@/components/modals/NewLeadModal';
@@ -162,6 +163,8 @@ function CRMContent() {
               }}
             />
           )}
+
+          {activeTab === 'templates' && <TemplatesView />}
 
           {activeTab === 'niches' && (
             <NichesView

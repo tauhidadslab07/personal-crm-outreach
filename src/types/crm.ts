@@ -122,6 +122,7 @@ export type CadenceTemplate = {
   id: string;
   stageNumber: CadenceStageNumber;
   name: string;
+  niche?: string; // 'Website Development Agency' | 'Website Developer' | 'general'
   content: string; // Supports {name}, {company}, {service}, {my_name}
 };
 
@@ -149,7 +150,7 @@ export type UserAccount = {
   lastLogin?: string;
 };
 
-export type CRMTab = 'today' | 'leads' | 'tasks' | 'niches' | 'meetings' | 'projects' | 'analytics' | 'users';
+export type CRMTab = 'today' | 'leads' | 'tasks' | 'niches' | 'templates' | 'meetings' | 'projects' | 'analytics' | 'users';
 
 export type SenderProfile = {
   id: string;

@@ -16,6 +16,7 @@ import {
   UserCog,
   Database,
   CheckSquare,
+  MessageSquareText,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 
@@ -86,6 +87,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
       icon: CheckSquare,
       badge: activeTasksCount > 0 ? activeTasksCount : undefined,
       badgeColor: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
+    },
+    {
+      id: 'templates',
+      label: 'Message Templates',
+      shortcut: 'M',
+      icon: MessageSquareText,
+      badge: 'BD Scripts',
+      badgeColor: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
     },
     {
       id: 'niches',
@@ -171,8 +180,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
             Operations
           </div>
           <button
-            onClick={onOpenTemplates}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60 transition-colors"
+            onClick={() => setActiveTab('templates')}
+            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+              activeTab === 'templates'
+                ? 'bg-teal-500/10 text-teal-300 border border-teal-500/30'
+                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
+            }`}
           >
             <FileCode className="h-4 w-4 text-teal-400" />
             <span>Cadence Scripts</span>

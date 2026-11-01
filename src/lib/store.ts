@@ -19,7 +19,7 @@ import {
 import { getInitialSeedData, DEFAULT_NICHES, DEFAULT_SENDER_PROFILES } from './seed-data';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
 import { addDays, CADENCE_INTERVAL_DAYS, getTodayISO, STAGE_TITLES } from './date-utils';
-import { buildWhatsAppUrl, getPrefilledMessageForStage, WIN_BACK_TEMPLATES, interpolateTemplate } from './whatsapp';
+import { buildWhatsAppUrl, getPrefilledMessageForStage, WIN_BACK_TEMPLATES, interpolateTemplate, DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
 import { parsePhoneAndDetectCountry, sanitizePhoneForWhatsApp } from './phone';
 import { syncLeadToSupabase } from './supabase-sync';
 import { classifyLeadNiche } from './classifier';
@@ -127,7 +127,8 @@ interface CRMState {
   deleteTask: (id: string) => void;
 
   // Template Actions
-  updateTemplate: (id: string, content: string) => void;
+  updateTemplate: (id: string, content: string, name?: string) => void;
+  resetTemplatesToDefault: () => void;
 }
 
 export const useCRMStore = create<CRMState>()(
@@ -793,18 +794,20 @@ export const useCRMStore = create<CRMState>()(
         if (currentStage) {
           state.markSentAndAdvance(currentStage.id);
         } else {
-          // If no unsent stage found, advance lead and create next stage
+          // If no unsent stage found, advance lead and create next stage with cadence interval
           const today = getTodayISO();
           const currentStageNum = lead.currentStage;
           if (currentStageNum < 5) {
             const nextStageNum = (currentStageNum + 1) as CadenceStageNumber;
+            const intervalDays = CADENCE_INTERVAL_DAYS[currentStageNum] ?? 2;
+            const nextScheduledDate = addDays(today, intervalDays);
             const nextScript = getPrefilledMessageForStage(lead, nextStageNum, state.templates);
             const nextStageCreated: CadenceStage = {
               id: `stg-${lead.id}-${nextStageNum}`,
               leadId: lead.id,
               stageNumber: nextStageNum,
               title: STAGE_TITLES[nextStageNum],
-              scheduledDate: today,
+              scheduledDate: nextScheduledDate,
               isSent: false,
               viewStatus: 'unchecked',
               templateScript: nextScript,
@@ -814,7 +817,7 @@ export const useCRMStore = create<CRMState>()(
               stages: [...s.stages, nextStageCreated],
               leads: s.leads.map((ld) =>
                 ld.id === lead.id
-                  ? { ...ld, currentStage: nextStageNum, updatedAt: today }
+                  ? { ...ld, currentStage: nextStageNum, isQueuedForToday: false, updatedAt: today }
                   : ld
               ),
             }));
@@ -1130,10 +1133,16 @@ export const useCRMStore = create<CRMState>()(
         }));
       },
 
-      updateTemplate: (id, content) => {
+      updateTemplate: (id, content, name) => {
         set((state) => ({
-          templates: state.templates.map((tpl) => (tpl.id === id ? { ...tpl, content } : tpl)),
+          templates: state.templates.map((tpl) =>
+            tpl.id === id ? { ...tpl, content, ...(name ? { name } : {}) } : tpl
+          ),
         }));
+      },
+
+      resetTemplatesToDefault: () => {
+        set({ templates: DEFAULT_CADENCE_TEMPLATES });
       },
     }),
     {
@@ -1161,6 +1170,15 @@ export const useCRMStore = create<CRMState>()(
             l.name === 'Elena Rostova'
         );
 
+        const persistedTemplates: CadenceTemplate[] = Array.isArray(persistedState?.templates)
+          ? persistedState.templates
+          : [];
+        const hasBDTemplates = persistedTemplates.some((t) => t.id === 'agency-stage-0');
+        const resolvedTemplates =
+          hasBDTemplates && persistedTemplates.length >= 12
+            ? persistedTemplates
+            : DEFAULT_CADENCE_TEMPLATES;
+
         if (hasLegacyDummyData || persistedLeads.length === 0) {
           return {
             ...currentState,
@@ -1169,6 +1187,7 @@ export const useCRMStore = create<CRMState>()(
             meetings: persistedState?.meetings || [],
             projects: persistedState?.projects || [],
             tasks: persistedState?.tasks || [],
+            templates: resolvedTemplates,
             niches: DEFAULT_NICHES,
           };
         }
@@ -1176,6 +1195,7 @@ export const useCRMStore = create<CRMState>()(
         return {
           ...currentState,
           ...persistedState,
+          templates: resolvedTemplates,
           niches:
             Array.isArray(persistedState?.niches) && persistedState.niches.length > 0
               ? persistedState.niches

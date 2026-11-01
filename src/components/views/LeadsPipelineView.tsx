@@ -381,7 +381,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider pl-1 mr-1 flex items-center gap-1">
             <Zap className="h-3 w-3 text-amber-400" />
-            Queue Status:
+            Today&apos;s Work Filter:
           </span>
           <button
             type="button"
@@ -397,27 +397,29 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
 
           <button
             type="button"
-            onClick={() => setQueueStatusFilter('pool')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              queueStatusFilter === 'pool'
-                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950/50 ring-1 ring-emerald-400/40'
-                : 'bg-emerald-950/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-900/30'
-            }`}
-          >
-            <span>📥 In Leads Pool ({poolCount})</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setQueueStatusFilter('queued')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               queueStatusFilter === 'queued'
                 ? 'bg-amber-600 text-white shadow-md shadow-amber-950/50 ring-1 ring-amber-400/40'
                 : 'bg-amber-950/20 text-amber-300 border border-amber-500/30 hover:bg-amber-900/30'
             }`}
+            title="Leads currently added to Today's Work queue for immediate outreach"
           >
             <Zap className="h-3.5 w-3.5 text-amber-400" />
-            <span>In Today&apos;s Queue ({queuedTodayCount})</span>
+            <span>⚡ Added to Today&apos;s Work ({queuedTodayCount})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setQueueStatusFilter('pool')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              queueStatusFilter === 'pool'
+                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-950/50 ring-1 ring-emerald-400/40'
+                : 'bg-emerald-950/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-900/30'
+            }`}
+            title="Fresh leads not yet queued into Today's Work (available in pool)"
+          >
+            <span>📥 Not Added / In Pool ({poolCount})</span>
           </button>
 
           <button
@@ -428,8 +430,9 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                 ? 'bg-cyan-600 text-white shadow-md shadow-cyan-950/50 ring-1 ring-cyan-400/40'
                 : 'bg-cyan-950/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-900/30'
             }`}
+            title="Leads that completed initial outreach and are in active follow-up intervals"
           >
-            <span>🔁 In Active Cadence ({cadenceActiveCount})</span>
+            <span>🔁 In Follow-up Cadence ({cadenceActiveCount})</span>
           </button>
         </div>
 
@@ -546,6 +549,26 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
       <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 bg-zinc-900/60 p-2.5 sm:p-3 rounded-2xl border border-zinc-800/80">
         <Filter className="h-4 w-4 text-zinc-400 shrink-0 ml-1 hidden xs:block" />
 
+        {/* Today's Work Queue Filter Dropdown */}
+        <select
+          value={queueStatusFilter}
+          onChange={(e) => setQueueStatusFilter(e.target.value as any)}
+          className={`flex-1 min-w-[170px] sm:flex-initial rounded-xl border px-3 py-1.5 text-xs font-bold focus:outline-none transition-all ${
+            queueStatusFilter === 'queued'
+              ? 'border-amber-500/60 bg-amber-950/40 text-amber-300 ring-1 ring-amber-500/40'
+              : queueStatusFilter === 'pool'
+              ? 'border-emerald-500/60 bg-emerald-950/40 text-emerald-300'
+              : queueStatusFilter === 'in_cadence'
+              ? 'border-cyan-500/60 bg-cyan-950/40 text-cyan-300'
+              : 'border-zinc-700 bg-zinc-800 text-zinc-200'
+          }`}
+        >
+          <option value="all">⚡ All Today&apos;s Work Statuses</option>
+          <option value="queued">⚡ Added to Today&apos;s Work ({queuedTodayCount})</option>
+          <option value="pool">📥 Not Added (In Pool: {poolCount})</option>
+          <option value="in_cadence">🔁 In Follow-up Cadence ({cadenceActiveCount})</option>
+        </select>
+
         {/* Stage Filter */}
         <select
           value={filterStage}
@@ -637,6 +660,58 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
           <option value="cold">❄️ Cold Leads</option>
         </select>
       </div>
+
+      {/* Sticky Bulk Action Bar for Selected Leads */}
+      {selectedLeadIds.size > 0 && (
+        <div className="sticky top-4 z-40 flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-900/95 border border-emerald-500/50 shadow-2xl backdrop-blur animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+            </span>
+            <span className="text-xs font-bold text-zinc-100">
+              {selectedLeadIds.size} Lead{selectedLeadIds.size > 1 ? 's' : ''} Selected
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                const count = queueBatchLeadsForToday(Array.from(selectedLeadIds));
+                setSelectedLeadIds(new Set());
+                setToastMessage(`⚡ Added ${count} leads to Today's Work!`);
+                setTimeout(() => setToastMessage(null), 3500);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
+            >
+              <Zap className="h-3.5 w-3.5 text-amber-300" />
+              <span>+ Add Selected to Today&apos;s Work</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                selectedLeadIds.forEach((id) => removeFromTodayQueue(id));
+                setSelectedLeadIds(new Set());
+                setToastMessage(`✓ Moved selected leads back to Leads Pool.`);
+                setTimeout(() => setToastMessage(null), 3500);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+            >
+              <span>Move to Leads Pool</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedLeadIds(new Set())}
+              className="text-xs text-zinc-400 hover:text-zinc-200 px-2 py-1 transition-colors cursor-pointer"
+            >
+              Clear Selection
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Duplicate Leads Alert Banner */}
       {duplicateLeadIds.size > 0 && filterStatus !== 'duplicates' && (
@@ -828,22 +903,34 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                   )}
 
                   {lead.currentStage === 0 && lead.isQueuedForToday && (
-                    <div className="pt-2 border-t border-zinc-800/60 flex items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 text-xs text-amber-300 font-semibold">
-                      <span className="flex items-center gap-1.5">
-                        <Zap className="h-3.5 w-3.5 text-amber-400" />
-                        <span>Queued in Today&apos;s Work</span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          removeFromTodayQueue(lead.id);
-                          setToastMessage(`✓ "${lead.name}" moved back to Leads Pool.`);
-                          setTimeout(() => setToastMessage(null), 3000);
-                        }}
-                        className="text-zinc-400 hover:text-rose-400 text-xs font-bold cursor-pointer"
-                      >
-                        ✕ Remove
-                      </button>
+                    <div className="pt-2 border-t border-zinc-800/60 space-y-2">
+                      <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 text-xs text-amber-300 font-semibold">
+                        <span className="flex items-center gap-1.5">
+                          <Zap className="h-3.5 w-3.5 text-amber-400" />
+                          <span>⚡ Added to Today&apos;s Work</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeFromTodayQueue(lead.id);
+                            setToastMessage(`✓ "${lead.name}" moved back to Leads Pool.`);
+                            setTimeout(() => setToastMessage(null), 3000);
+                          }}
+                          className="text-zinc-400 hover:text-rose-400 text-xs font-bold cursor-pointer"
+                        >
+                          ✕ Remove
+                        </button>
+                      </div>
+                      {lead.killSwitchStatus === 'active' && (
+                        <button
+                          type="button"
+                          onClick={() => handleMessageSent(lead)}
+                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold py-2 px-3 transition-all active:scale-95 shadow-md shadow-emerald-950/40 cursor-pointer"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 text-white" />
+                          <span>Sent → Advance to Follow-up 1</span>
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -1094,7 +1181,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                         !lead.isQueuedForToday ? (
                           <div className="flex flex-col gap-1.5 items-start">
                             <span className="rounded-lg bg-zinc-800/90 text-zinc-300 border border-zinc-700/60 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap">
-                              📥 In Leads Pool
+                              📥 Not Added / In Pool
                             </span>
                             <button
                               type="button"
@@ -1104,18 +1191,18 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                                 setTimeout(() => setToastMessage(null), 3000);
                               }}
                               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 text-xs font-bold transition-all active:scale-95 cursor-pointer shadow-sm whitespace-nowrap"
-                              title="Queue lead into Today's Work to message today"
+                              title="Add to Today's Work queue to message today"
                             >
                               <Zap className="h-3 w-3 text-amber-400" />
-                              <span>+ Add to Today</span>
+                              <span>+ Add to Today&apos;s Work</span>
                             </button>
                           </div>
                         ) : (
                           <div className="flex flex-col gap-1.5 items-start">
                             <div className="flex items-center gap-1.5">
-                              <span className="rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap flex items-center gap-1">
+                              <span className="rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap flex items-center gap-1">
                                 <Zap className="h-3 w-3 text-amber-400" />
-                                <span>Today&apos;s Work</span>
+                                <span>⚡ Added to Today&apos;s Work</span>
                               </span>
                               <button
                                 type="button"
@@ -1124,7 +1211,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                                   setToastMessage(`✓ "${lead.name}" moved back to Leads Pool.`);
                                   setTimeout(() => setToastMessage(null), 3000);
                                 }}
-                                className="text-zinc-500 hover:text-rose-400 text-xs font-semibold cursor-pointer transition-colors"
+                                className="text-zinc-400 hover:text-rose-400 text-xs font-bold cursor-pointer transition-colors"
                                 title="Remove from Today's Work and return to Pool"
                               >
                                 ✕
@@ -1135,10 +1222,10 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                                 type="button"
                                 onClick={() => handleMessageSent(lead)}
                                 title="Mark message as sent and schedule Follow-up 1 (+2 days)"
-                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 text-[11px] font-bold transition-all active:scale-95 shadow cursor-pointer whitespace-nowrap"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-2.5 py-1 text-xs font-bold transition-all active:scale-95 shadow cursor-pointer whitespace-nowrap"
                               >
                                 <CheckCircle2 className="h-3 w-3 text-white" />
-                                <span>Sent → FU 1</span>
+                                <span>Sent → FU 1 (Eligible)</span>
                               </button>
                             )}
                           </div>
@@ -1158,7 +1245,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                               type="button"
                               onClick={() => handleMessageSent(lead)}
                               title={`Click to mark message as sent and automatically advance lead to Follow-up ${lead.currentStage + 1}`}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 text-[11px] font-bold transition-all active:scale-95 shadow cursor-pointer whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 text-xs font-bold transition-all active:scale-95 shadow cursor-pointer whitespace-nowrap"
                             >
                               <CheckCircle2 className="h-3 w-3 text-white" />
                               <span>Sent → FU {lead.currentStage + 1}</span>

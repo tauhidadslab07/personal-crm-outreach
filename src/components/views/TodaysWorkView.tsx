@@ -12,7 +12,7 @@ import { NicheDropdown } from '../common/NicheDropdown';
 import { calculateLeadWarmth } from '@/lib/warmth';
 import { ObjectionBusterModal } from '../modals/ObjectionBusterModal';
 import { SnoozeModal } from '../modals/SnoozeModal';
-import { SCRIPT_VARIANTS_MAP, interpolateTemplate, buildWhatsAppUrl, WIN_BACK_TEMPLATES, buildQuickMeetPitch } from '@/lib/whatsapp';
+import { SCRIPT_VARIANTS_MAP, interpolateTemplate, buildWhatsAppUrl, WIN_BACK_TEMPLATES, buildQuickMeetPitch, getPrefilledMessageForStage } from '@/lib/whatsapp';
 import { getTodayISO, isOverdue, getDaysDifferenceFromToday, formatTime12h, STAGE_TITLES, getDaysAgo } from '@/lib/date-utils';
 import { downloadDatabaseBackup, isWeeklyBackupDue } from '@/lib/backup';
 import { Lead, CadenceStage, CadenceStageNumber, KillSwitchStatus, Task } from '@/types/crm';
@@ -88,6 +88,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const activeSenderProfileId = useCRMStore((s) => s.activeSenderProfileId);
   const setActiveSenderProfile = useCRMStore((s) => s.setActiveSenderProfile);
   const queueFromPool = useCRMStore((s) => s.queueFromPool);
+  const templates = useCRMStore((s) => s.templates);
   const moveAllUnsentStage0ToPool = useCRMStore((s) => s.moveAllUnsentStage0ToPool);
 
   const [activeBucket, setActiveBucket] = useState<'all' | 'engaged' | 'revival' | CadenceStageNumber>('all');
@@ -306,7 +307,11 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
 
   // Handle "Send on WhatsApp & Complete Stage"
   const handleSendAndAdvance = (stage: CadenceStage, leadName: string, customMessage?: string) => {
-    const messageToSend = customMessage || selectedCustomScripts[stage.leadId] || stage.templateScript;
+    const lead = activeLeadMap.get(stage.leadId);
+    const messageToSend =
+      customMessage ||
+      selectedCustomScripts[stage.leadId] ||
+      (lead ? getPrefilledMessageForStage(lead, stage.stageNumber, templates) : stage.templateScript);
     const { whatsappUrl } = sendAndAutoAdvance(stage.id, messageToSend);
     const nextLabel =
       stage.stageNumber < 5 ? `Follow-up ${stage.stageNumber + 1}` : 'Completed';
@@ -1130,6 +1135,18 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                       </div>
                     </div>
 
+                    {/* Stage 0 Sequence Clarifier Banner */}
+                    {stage.stageNumber === 0 && (
+                      <div className="rounded-xl bg-emerald-950/30 border border-emerald-500/30 p-2.5 text-xs text-emerald-300 flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 font-semibold text-[11px]">
+                          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                          <span>
+                            <strong>Stage 0 (Initial Outreach):</strong> Clicking &ldquo;Send WhatsApp&rdquo; or &ldquo;Mark Sent&rdquo; automatically advances this lead to <strong>Follow-up 1</strong> (scheduled in 2 days).
+                          </span>
+                        </span>
+                      </div>
+                    )}
+
                     {/* Phone & Tools row */}
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <PhoneBadge
@@ -1464,12 +1481,30 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                         </>
                       ) : (
                         <>
+                          {/* Copy Personalized Message Script */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const text =
+                                selectedCustomScripts[lead.id] ||
+                                getPrefilledMessageForStage(lead, stage.stageNumber, templates);
+                              navigator.clipboard.writeText(text);
+                              setToastMessage(`✓ Copied ready script for "${lead.name}".`);
+                              setTimeout(() => setToastMessage(null), 3000);
+                            }}
+                            title="Copy ready-to-paste WhatsApp message text to clipboard"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800/90 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 hover:text-white px-3 py-2.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                          >
+                            <Copy className="h-3.5 w-3.5 text-teal-400" />
+                            <span className="hidden xs:inline">Copy Script</span>
+                          </button>
+
                           {/* Secondary WhatsApp Launch Button */}
                           <button
                             type="button"
                             onClick={() => handleSendAndAdvance(stage, lead.name)}
-                            title="Open WhatsApp chat with prefilled template"
-                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800/90 hover:bg-zinc-700 text-xs font-semibold text-zinc-300 hover:text-white px-3 py-2.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+                            title="Open WhatsApp chat with prefilled template & advance stage"
+                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 hover:bg-emerald-900/50 text-xs font-bold text-emerald-300 hover:text-white px-3.5 py-2.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                           >
                             <Send className="h-3.5 w-3.5 text-emerald-400" />
                             <span>WhatsApp</span>
@@ -1479,14 +1514,18 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDirectMessageSent(stage, lead.name)}
-                            title={`Click to mark message as sent and automatically advance lead to ${
-                              stage.stageNumber < 5 ? `Follow-up ${stage.stageNumber + 1}` : 'Completed'
-                            }`}
+                            title={
+                              stage.stageNumber === 0
+                                ? 'Click to mark 1st message as sent and make lead eligible for Follow-up 1 (+2 days)'
+                                : `Click to mark message as sent and automatically advance lead to Follow-up ${stage.stageNumber + 1}`
+                            }
                             className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 sm:px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-950/60 hover:from-emerald-500 hover:to-teal-500 hover:shadow-emerald-900/80 transition-all active:scale-95 cursor-pointer ring-1 ring-emerald-400/30 whitespace-nowrap"
                           >
                             <CheckCircle2 className="h-4 w-4 text-emerald-100 shrink-0" />
                             <span>
-                              {stage.stageNumber < 5
+                              {stage.stageNumber === 0
+                                ? 'Sent → FU 1 (Eligible)'
+                                : stage.stageNumber < 5
                                 ? `Sent → FU ${stage.stageNumber + 1}`
                                 : 'Sent & Complete'}
                             </span>

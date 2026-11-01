@@ -172,12 +172,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
         {/* Scripts button (desktop only) */}
         <button
-          onClick={onOpenTemplates}
-          title="Cadence WhatsApp Scripts"
-          className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all cursor-pointer"
+          onClick={() => setActiveTab('templates')}
+          title="Niche-wise WhatsApp Message Templates"
+          className={`hidden md:inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+            activeTab === 'templates'
+              ? 'border-emerald-500/40 bg-emerald-600/20 text-emerald-300'
+              : 'border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:bg-zinc-800 hover:text-white'
+          }`}
         >
           <FileCode className="h-3.5 w-3.5 text-teal-400" />
-          <span>Scripts</span>
+          <span>Templates</span>
         </button>
 
         {/* Database Backup & Disaster Recovery button */}
@@ -339,12 +343,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   <button
                     onClick={() => {
                       setIsMobileMenuOpen(false);
-                      onOpenTemplates();
+                      setActiveTab('templates');
                     }}
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-zinc-800 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
                   >
                     <FileCode className="h-4 w-4 text-teal-400" />
-                    <span>Cadence WhatsApp Scripts</span>
+                    <span>Message Templates &amp; Scripts</span>
                   </button>
 
                   <button
