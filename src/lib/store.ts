@@ -137,6 +137,7 @@ interface CRMState {
   updateSocialPost: (id: string, updates: Partial<SocialPost>) => void;
   toggleSocialPostPublished: (id: string) => void;
   deleteSocialPost: (id: string) => void;
+  mergeSocialPosts: (newPosts: SocialPost[]) => void;
 }
 
 export const useCRMStore = create<CRMState>()(
@@ -1204,6 +1205,23 @@ export const useCRMStore = create<CRMState>()(
         set((state) => ({
           socialPosts: (state.socialPosts || []).filter((p) => p.id !== id),
         }));
+      },
+
+      mergeSocialPosts: (newPosts) => {
+        set((state) => {
+          const existing = state.socialPosts || [];
+          const existingMap = new Map(existing.map((p) => [p.id, p]));
+          for (const post of newPosts) {
+            const current = existingMap.get(post.id);
+            existingMap.set(post.id, {
+              ...current,
+              ...post,
+            });
+          }
+          return {
+            socialPosts: Array.from(existingMap.values()),
+          };
+        });
       },
     }),
     {

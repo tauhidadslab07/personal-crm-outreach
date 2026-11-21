@@ -59,6 +59,7 @@ import {
   Check,
   Trash2,
   Edit3,
+  RefreshCw,
 } from 'lucide-react';
 import { buildGoogleCalendarUrl, downloadICSFile } from '@/lib/calendar';
 
@@ -106,6 +107,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const socialPosts = useCRMStore((s) => s.socialPosts) || [];
   const toggleSocialPostPublished = useCRMStore((s) => s.toggleSocialPostPublished);
   const deleteSocialPost = useCRMStore((s) => s.deleteSocialPost);
+  const mergeSocialPosts = useCRMStore((s) => s.mergeSocialPosts);
 
   const [activeBucket, setActiveBucket] = useState<'all' | 'engaged' | 'revival' | CadenceStageNumber>('all');
   const [warmthFilter, setWarmthFilter] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
@@ -119,13 +121,39 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const [showBackupAlert, setShowBackupAlert] = useState(false);
   const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
   const [editingSocialPost, setEditingSocialPost] = useState<SocialPost | undefined>(undefined);
+  const [isSyncingSocial, setIsSyncingSocial] = useState(false);
   const [copiedReport, setCopiedReport] = useState(false);
   const today = getTodayISO();
+
+  const handleSyncSocialAutomation = async (showToast = true) => {
+    try {
+      setIsSyncingSocial(true);
+      const res = await fetch('/api/social-posts/sync');
+      const data = await res.json();
+      if (data.success && Array.isArray(data.posts) && data.posts.length > 0) {
+        mergeSocialPosts(data.posts);
+        if (showToast) {
+          setToastMessage(`✓ Social posts synced with GitHub! (Day ${data.currentDay || ''} Live)`);
+          setTimeout(() => setToastMessage(null), 3500);
+        }
+      }
+    } catch {
+      if (showToast) {
+        setToastMessage('⚠️ Could not sync social posts from GitHub');
+        setTimeout(() => setToastMessage(null), 3000);
+      }
+    } finally {
+      setIsSyncingSocial(false);
+    }
+  };
 
   useEffect(() => {
     if (isWeeklyBackupDue()) {
       setShowBackupAlert(true);
     }
+
+    // Auto-sync social automation posts from GitHub on load
+    handleSyncSocialAutomation(false);
 
     // Auto-sync browser state to disk crm_database.json
     try {
@@ -2038,6 +2066,17 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                onClick={() => handleSyncSocialAutomation(true)}
+                disabled={isSyncingSocial}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-800/80 border border-zinc-700/80 hover:bg-zinc-800 hover:border-zinc-600 px-2.5 py-1 text-xs font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer disabled:opacity-50"
+                title="Sync latest posts from GitHub Social Automation"
+              >
+                <RefreshCw className={`h-3 w-3 text-cyan-400 ${isSyncingSocial ? 'animate-spin' : ''}`} />
+                <span>{isSyncingSocial ? 'Syncing...' : 'Sync Automation'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   setEditingSocialPost(undefined);
                   setIsSocialModalOpen(true);
@@ -2132,10 +2171,12 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                             className={`text-[9px] font-mono uppercase px-1.5 py-0.2 rounded-full border ${
                               isPublished
                                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                : post.notes?.startsWith('❌')
+                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                                 : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                             }`}
                           >
-                            {isPublished ? 'Live' : 'Scheduled'}
+                            {isPublished ? 'Live' : post.notes?.startsWith('❌') ? 'Failed' : 'Scheduled'}
                           </span>
                         </div>
 
@@ -2151,6 +2192,12 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                               <span>{post.postUrl}</span>
                             </a>
                           </div>
+                        )}
+
+                        {post.notes?.startsWith('❌') && (
+                          <p className="text-[10px] text-rose-400 truncate max-w-xs sm:max-w-md mt-0.5 font-mono">
+                            {post.notes}
+                          </p>
                         )}
                       </div>
                     </div>
