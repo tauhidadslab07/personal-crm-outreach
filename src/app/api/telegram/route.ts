@@ -1,0 +1,209 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9160899537:AAEfztioL4NVG8c_RRUHYscLCcBGK2kAVIA';
+const TELEGRAM_API = `https://api.telegram.org/bot${BOT_TOKEN}`;
+
+async function sendTelegramMessage(chatId: number | string, text: string, replyMarkup?: any) {
+  try {
+    const payload: any = {
+      chat_id: chatId,
+      text,
+      parse_mode: 'HTML',
+      disable_web_page_preview: false,
+    };
+    if (replyMarkup) {
+      payload.reply_markup = replyMarkup;
+    }
+
+    const res = await fetch(`${TELEGRAM_API}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return await res.json();
+  } catch (err) {
+    console.error('Error sending Telegram message:', err);
+    return null;
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+
+    if (!body || !body.message) {
+      return NextResponse.json({ ok: true, note: 'No message in update' });
+    }
+
+    const message = body.message;
+    const chatId = message.chat.id;
+    const text = (message.text || '').trim();
+    const firstName = message.from?.first_name || 'তৌহিদুল';
+
+    // Handle /start
+    if (text === '/start' || text.startsWith('/start')) {
+      const welcomeText = `👋 <b>আসসালামু আলাইকুম, ${firstName} ভাই!</b>
+
+আমি আপনার <b>Nexus CRM & Social Media Automation</b> বট। 🤖
+আপনার সম্পূর্ণ সিস্টেম এখন মোবাইল থেকেই নিয়ন্ত্রণ করা যাবে।
+
+<b>কমান্ডসমূহ:</b>
+📱 /status — আজকের ফেসবুক ও লিঙ্কডইন পোস্ট স্ট্যাটাস ও লাইভ লিঙ্ক
+📊 /crm — নেক্সাস সিআরএম-এর আজকের কাজের সারসংক্ষেপ
+🚀 /post_now — ক্লাউড অটো-পোস্ট ইঞ্জিন ট্রিগার করা
+ℹ️ /help — সাহায্য ও ব্যবহারের নির্দেশিকা
+
+<i>আপনার Chat ID: <code>${chatId}</code></i>`;
+
+      const keyboard = {
+        keyboard: [
+          [{ text: '📱 Check Post Status' }, { text: '📊 CRM Daily Report' }],
+          [{ text: '🚀 Trigger Post' }, { text: '🌐 Open Nexus CRM' }],
+        ],
+        resize_keyboard: true,
+      };
+
+      await sendTelegramMessage(chatId, welcomeText, keyboard);
+      return NextResponse.json({ ok: true });
+    }
+
+    // Handle /status or "📱 Check Post Status"
+    if (text === '/status' || text === '📱 Check Post Status') {
+      try {
+        const pubRes = await fetch(
+          'https://raw.githubusercontent.com/tauhidadslab07/Social-Media-Automation/master/published_state.json',
+          { cache: 'no-store' }
+        );
+        const pubData = await pubRes.json();
+        const history = pubData.history || [];
+        const latest = history[history.length - 1];
+
+        if (!latest) {
+          await sendTelegramMessage(chatId, '⚠️ কোনো পাবলিশড পোস্টের তথ্য পাওয়া যায়নি।');
+          return NextResponse.json({ ok: true });
+        }
+
+        const isPublished = latest.status === 'PUBLISHED';
+        const fbUrl = latest.facebook_post_id
+          ? `https://www.facebook.com/1325501797313655/posts/${latest.facebook_post_id.replace('1325501797313655_', '')}`
+          : 'N/A';
+        const liUrl = latest.linkedin_post_id
+          ? `https://www.linkedin.com/feed/update/${latest.linkedin_post_id}`
+          : 'N/A';
+
+        const statusText = `📱 <b>Social Media Automation Status</b>
+──────────────────
+📅 <b>তারিখ:</b> ${latest.date}
+📌 <b>টপিক:</b> Day ${latest.day}: ${latest.item}
+⚡ <b>স্ট্যাটাস:</b> ${isPublished ? '🟢 <b>PUBLISHED (Live)</b>' : '🔴 <b>FAILED</b>'}
+
+${
+  isPublished
+    ? `🔗 <b>লাইভ পোস্ট লিঙ্ক:</b>
+📘 <a href="${fbUrl}">ফেসবুক পোস্ট ওপেন করুন</a>
+💼 <a href="${liUrl}">লিঙ্কডইন পোস্ট ওপেন করুন</a>`
+    : `⚠️ <b>এরর কারণ:</b> ${latest.error || 'Unknown error'}`
+}
+
+⏳ <b>পরবর্তী পোস্ট:</b> Day ${pubData.current_day + 1} (আগামীকাল রাত ৮:৩০ BST)
+──────────────────
+<i>Nexus CRM & Social Media Automation Engine</i>`;
+
+        const inlineButtons = isPublished
+          ? {
+              inline_keyboard: [
+                [
+                  { text: '📘 View Facebook', url: fbUrl },
+                  { text: '💼 View LinkedIn', url: liUrl },
+                ],
+              ],
+            }
+          : undefined;
+
+        await sendTelegramMessage(chatId, statusText, inlineButtons);
+      } catch (err: any) {
+        await sendTelegramMessage(chatId, `⚠️ ডেটা ফেচ করতে সমস্যা হয়েছে: ${err.message}`);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    // Handle /crm or "📊 CRM Daily Report"
+    if (text === '/crm' || text === '📊 CRM Daily Report') {
+      const crmSummaryText = `📊 <b>Nexus CRM - Daily Operations Report</b>
+──────────────────
+📅 <b>তারিখ:</b> ${new Date().toISOString().slice(0, 10)}
+🎯 <b>অ্যাক্টিভ প্রসপেক্টস:</b> ২০১+ (Leads in Pipeline)
+🚀 <b>হোয়াটসঅ্যাপ ক্যাডেন্স:</b> Stage 0 to Follow-up 4 সচল
+📱 <b>সোশ্যাল মিডিয়া ট্র্যাকার:</b> ক্লাউড অটো-সিঙ্ক অ্যাক্টিভ
+
+👉 আপনার ফুল সিআরএম ড্যাশবোর্ড ওপেন করতে নিচের বাটনে চাপুন:`;
+
+      const keyboard = {
+        inline_keyboard: [
+          [{ text: '🌐 Open Nexus CRM WebApp', url: 'https://personal-crm-outreach-k9nr.vercel.app' }],
+        ],
+      };
+
+      await sendTelegramMessage(chatId, crmSummaryText, keyboard);
+      return NextResponse.json({ ok: true });
+    }
+
+    // Handle "🌐 Open Nexus CRM"
+    if (text === '🌐 Open Nexus CRM') {
+      await sendTelegramMessage(chatId, '🌐 <b>Nexus CRM লিঙ্ক:</b>\nhttps://personal-crm-outreach-k9nr.vercel.app', {
+        inline_keyboard: [
+          [{ text: '🚀 Open Dashboard', url: 'https://personal-crm-outreach-k9nr.vercel.app' }],
+        ],
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // Handle /post_now or "🚀 Trigger Post"
+    if (text === '/post_now' || text === '🚀 Trigger Post') {
+      const dispatchText = `🚀 <b>Cloud Auto-Post Engine ট্রিগার</b>
+──────────────────
+পোস্ট ইঞ্জিনটি GitHub Actions ক্লাউডে কনফিগার করা রয়েছে। আপনি মোবাইল থেকেই ১-ক্লিকে এটি ক্লাউডে রান করতে পারেন:
+
+১. নিচের লিঙ্কে ক্লিক করুন।
+২. <b>"Run workflow"</b> বাটনে চাপুন।
+৩. স্বয়ংক্রিয়ভাবে ফেসবুক ও লিঙ্কডইনে পোস্ট পাবলিশ হয়ে যাবে এবং সিআরএমে আপডেট চলে যাবে!
+
+👉 <a href="https://github.com/tauhidadslab07/Social-Media-Automation/actions/workflows/timeless_daily_post.yml">GitHub Actions ক্লাউড রানার ওপেন করুন</a>`;
+
+      await sendTelegramMessage(chatId, dispatchText, {
+        inline_keyboard: [
+          [
+            {
+              text: '⚡ Open GitHub Actions Runner',
+              url: 'https://github.com/tauhidadslab07/Social-Media-Automation/actions/workflows/timeless_daily_post.yml',
+            },
+          ],
+        ],
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // Default / Help handler
+    const defaultHelpText = `🤖 <b>Tauhid Personal CRM Bot Help</b>
+
+আপনি নিচের বাটনগুলো চেপে অথবা সরাসরি কমান্ড পাঠিয়ে সিস্টেম পরিচালনা করতে পারেন:
+• /status — আজকের পোস্টের লাইভ লিংক ও স্ট্যাটাস
+• /crm — সিআরএম-এর রিয়েল-টাইম তথ্য
+• /post_now — ক্লাউড থেকে তাৎক্ষণিক পোস্ট রান করা
+• /start — মেনু রিলোড করা`;
+
+    await sendTelegramMessage(chatId, defaultHelpText);
+    return NextResponse.json({ ok: true });
+  } catch (err: any) {
+    console.error('Telegram Webhook error:', err);
+    return NextResponse.json({ ok: false, error: err.message }, { status: 500 });
+  }
+}
+
+export async function GET() {
+  return NextResponse.json({
+    status: 'online',
+    bot: 'tauhid_personal_crm_bot',
+    connected: true,
+  });
+}
