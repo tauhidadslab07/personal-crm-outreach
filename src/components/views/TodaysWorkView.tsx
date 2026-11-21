@@ -13,7 +13,7 @@ import { calculateLeadWarmth } from '@/lib/warmth';
 import { ObjectionBusterModal } from '../modals/ObjectionBusterModal';
 import { SnoozeModal } from '../modals/SnoozeModal';
 import { SCRIPT_VARIANTS_MAP, interpolateTemplate, buildWhatsAppUrl, WIN_BACK_TEMPLATES, buildQuickMeetPitch, getPrefilledMessageForStage } from '@/lib/whatsapp';
-import { getTodayISO, isOverdue, getDaysDifferenceFromToday, formatTime12h, STAGE_TITLES, getDaysAgo } from '@/lib/date-utils';
+import { getTodayISO, isOverdue, getDaysDifferenceFromToday, formatTime12h, STAGE_TITLES, getDaysAgo, addDays } from '@/lib/date-utils';
 import { downloadDatabaseBackup, isWeeklyBackupDue } from '@/lib/backup';
 import { Lead, CadenceStage, CadenceStageNumber, KillSwitchStatus, Task, SocialPost } from '@/types/crm';
 import { SocialPostModal } from '../modals/SocialPostModal';
@@ -42,6 +42,8 @@ import {
   Mic,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Sparkles,
   Copy,
   Smartphone,
@@ -124,6 +126,8 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const [isSyncingSocial, setIsSyncingSocial] = useState(false);
   const [copiedReport, setCopiedReport] = useState(false);
   const today = getTodayISO();
+  const [selectedReportDate, setSelectedReportDate] = useState<string>(today);
+  const isViewingToday = selectedReportDate === today;
 
   const handleSyncSocialAutomation = async (showToast = true) => {
     try {
@@ -413,50 +417,53 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
     }
   };
 
-  // Social media metrics
-  const todaySocialPosts = socialPosts.filter((p) => p.scheduledDate === today);
-  const publishedSocialToday = todaySocialPosts.filter((p) => p.status === 'published');
-  const scheduledSocialToday = todaySocialPosts.filter((p) => p.status !== 'published');
+  // Metrics based on selectedReportDate
+  const reportSocialPosts = socialPosts.filter((p) => p.scheduledDate === selectedReportDate);
+  const publishedSocialOnDate = reportSocialPosts.filter((p) => p.status === 'published');
+  const scheduledSocialOnDate = reportSocialPosts.filter((p) => p.status !== 'published');
 
-  const newProspectsSentToday = stagesSentToday.filter((s) => s.stageNumber === 0).length;
-  const followupsSentToday = stagesSentToday.filter((s) => s.stageNumber > 0).length;
-  const completedTasksToday = todayTasks.filter((t) => t.isCompleted);
+  const stagesSentOnReportDate = stages.filter(
+    (s) => s.isSent && s.sentDate && s.sentDate.startsWith(selectedReportDate)
+  );
+  const completedMessagesOnDate = stagesSentOnReportDate.length;
+  const newProspectsSentOnDate = stagesSentOnReportDate.filter((s) => s.stageNumber === 0).length;
+  const followupsSentOnDate = stagesSentOnReportDate.filter((s) => s.stageNumber > 0).length;
+
+  const tasksForReportDate = tasks.filter(
+    (t) => t.dueDate === selectedReportDate || (isViewingToday && !t.isCompleted && isOverdue(t.dueDate))
+  );
+  const completedTasksOnDate = tasksForReportDate.filter((t) => t.isCompleted);
+
+  const meetingsOnReportDate = meetings.filter((m) => m.meetingDate === selectedReportDate);
 
   // Copy Daily Work & Activity Execution Report to clipboard
   const handleCopyDailyReport = () => {
-    const dateFormatted = new Date().toLocaleDateString('en-US', {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
-
     const reportLines = [
-      `📊 *DAILY ACTIVITY & EXECUTION REPORT* (${dateFormatted})`,
+      `📊 *DAILY ACTIVITY & EXECUTION REPORT* (${selectedReportDate}${isViewingToday ? ' - Today' : ''})`,
       `───────────────────────────────`,
       `🚀 *WhatsApp Outreach:*`,
-      `  • Fresh Outreach Sent: ${newProspectsSentToday}`,
-      `  • Cadence Follow-ups: ${followupsSentToday}`,
-      `  • Total Messages Today: ${completedTodayCount}`,
+      `  • Fresh Outreach Sent: ${newProspectsSentOnDate}`,
+      `  • Cadence Follow-ups: ${followupsSentOnDate}`,
+      `  • Total Messages: ${completedMessagesOnDate}`,
       ``,
       `📱 *Social Media Posts:*`,
-      `  • Published: ${publishedSocialToday.length} of ${todaySocialPosts.length}`,
-      ...(todaySocialPosts.length > 0
-        ? todaySocialPosts.map(
+      `  • Published: ${publishedSocialOnDate.length} of ${reportSocialPosts.length}`,
+      ...(reportSocialPosts.length > 0
+        ? reportSocialPosts.map(
             (p) =>
               `    - [${p.platform.toUpperCase()}] ${p.title} (${
                 p.status === 'published' ? '✅ Published' : '⏳ Scheduled'
               })`
           )
-        : ['    - No posts logged for today']),
+        : [`    - No posts logged for ${selectedReportDate}`]),
       ``,
       `✅ *Operational Tasks:*`,
-      `  • Completed: ${completedTasksToday.length} of ${todayTasks.length}`,
-      ...(todayTasks.length > 0
-        ? todayTasks.map((t) => `    - [${t.isCompleted ? '✓' : ' '}] ${t.title}`)
-        : ['    - No tasks scheduled for today']),
+      `  • Completed: ${completedTasksOnDate.length} of ${tasksForReportDate.length}`,
+      ...(tasksForReportDate.length > 0
+        ? tasksForReportDate.map((t) => `    - [${t.isCompleted ? '✓' : ' '}] ${t.title}`)
+        : [`    - No tasks scheduled for ${selectedReportDate}`]),
       ``,
-      `📅 *Meetings Today:* ${todayMeetings.length}`,
+      `📅 *Meetings on Date:* ${meetingsOnReportDate.length}`,
       `🎯 *Pipeline Active Leads:* ${leads.filter((l) => l.killSwitchStatus === 'active').length}`,
       `───────────────────────────────`,
       `System: Nexus CRM Outreach Engine`,
@@ -464,7 +471,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
 
     navigator.clipboard.writeText(reportLines.join('\n'));
     setCopiedReport(true);
-    setToastMessage('📋 Daily Execution Report copied to clipboard!');
+    setToastMessage(`📋 Report for ${selectedReportDate} copied to clipboard!`);
     setTimeout(() => {
       setCopiedReport(false);
       setToastMessage(null);
@@ -620,9 +627,52 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                   <span>Daily Execution Report</span>
                   <span className="text-xs font-normal text-zinc-400">(দৈনিক কাজের রিপোর্ট)</span>
                 </h2>
-                <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
-                  {today}
-                </span>
+
+                {/* Interactive Date Selector */}
+                <div className="flex items-center gap-1 bg-zinc-950/90 border border-zinc-700/80 rounded-xl p-0.5 shadow-inner">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedReportDate(addDays(selectedReportDate, -1))}
+                    title="Previous day"
+                    className="p-1 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+
+                  <label className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700/80 cursor-pointer group transition-all" title="Click to choose any date from calendar">
+                    <Calendar className="h-3.5 w-3.5 text-cyan-400 group-hover:text-cyan-300 shrink-0" />
+                    <input
+                      type="date"
+                      value={selectedReportDate}
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          setSelectedReportDate(e.target.value);
+                        }
+                      }}
+                      className="bg-transparent text-[11px] font-mono font-bold text-zinc-200 focus:outline-none cursor-pointer [color-scheme:dark]"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedReportDate(addDays(selectedReportDate, 1))}
+                    title="Next day"
+                    className="p-1 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+
+                  {!isViewingToday && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedReportDate(today)}
+                      title="Jump back to Today"
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-cyan-600/30 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-600/40 transition-all cursor-pointer"
+                    >
+                      Today
+                    </button>
+                  )}
+                </div>
               </div>
               <p className="text-xs text-zinc-400 mt-0.5">
                 আপনার আজকের হোয়াটসঅ্যাপ আউটরিচ, সোশ্যাল মিডিয়া পোস্ট ও কমপ্লিট করা টাস্কের রিয়েল-টাইম সারসংক্ষেপ।
@@ -677,17 +727,21 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                 <MessageCircle className="h-3.5 w-3.5 text-emerald-400" /> WhatsApp Outreach
               </span>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                {completedTodayCount >= (totalTodayGoal || 20) ? '🎯 Goal Met' : 'In Progress'}
+                {isViewingToday
+                  ? (completedMessagesOnDate >= (totalTodayGoal || 20) ? '🎯 Goal Met' : 'In Progress')
+                  : `${completedMessagesOnDate} Sent`}
               </span>
             </div>
             <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
-              {completedTodayCount}
-              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {totalTodayGoal > 0 ? totalTodayGoal : 20} sent</span>
+              {completedMessagesOnDate}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">
+                {isViewingToday ? `/ ${totalTodayGoal > 0 ? totalTodayGoal : 20} sent` : 'sent'}
+              </span>
             </div>
             <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
-              <span>{newProspectsSentToday} Fresh</span>
+              <span>{newProspectsSentOnDate} Fresh</span>
               <span>•</span>
-              <span>{followupsSentToday} Follow-ups</span>
+              <span>{followupsSentOnDate} Follow-ups</span>
             </div>
           </div>
 
@@ -698,19 +752,19 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                 <Share2 className="h-3.5 w-3.5 text-blue-400" /> Social Media Posts
               </span>
               <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                publishedSocialToday.length > 0
+                publishedSocialOnDate.length > 0
                   ? 'bg-blue-500/10 text-blue-300 border-blue-500/20'
                   : 'bg-zinc-800 text-zinc-400 border-zinc-700'
               }`}>
-                {publishedSocialToday.length > 0 ? `${publishedSocialToday.length} Live` : 'No posts yet'}
+                {publishedSocialOnDate.length > 0 ? `${publishedSocialOnDate.length} Live` : 'No posts yet'}
               </span>
             </div>
             <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
-              {publishedSocialToday.length}
-              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {todaySocialPosts.length} published</span>
+              {publishedSocialOnDate.length}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {reportSocialPosts.length} published</span>
             </div>
             <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
-              <span>{scheduledSocialToday.length} Scheduled</span>
+              <span>{scheduledSocialOnDate.length} Scheduled</span>
               <span>•</span>
               <button
                 type="button"
@@ -732,15 +786,15 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                 <CheckSquare className="h-3.5 w-3.5 text-amber-400" /> Operational Tasks
               </span>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                {todayTasks.length === 0 ? 'Clear' : `${completedTasksToday.length}/${todayTasks.length} Done`}
+                {tasksForReportDate.length === 0 ? 'Clear' : `${completedTasksOnDate.length}/${tasksForReportDate.length} Done`}
               </span>
             </div>
             <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
-              {completedTasksToday.length}
-              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {todayTasks.length} done</span>
+              {completedTasksOnDate.length}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {tasksForReportDate.length} done</span>
             </div>
             <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
-              <span>{todayTasks.length - completedTasksToday.length} Pending</span>
+              <span>{tasksForReportDate.length - completedTasksOnDate.length} Pending</span>
               <span>•</span>
               <button
                 type="button"
@@ -759,7 +813,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                 <Zap className="h-3.5 w-3.5 text-purple-400" /> Pipeline & Meetings
               </span>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                {todayMeetings.length} Meetings
+                {meetingsOnReportDate.length} Meetings
               </span>
             </div>
             <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
@@ -2054,11 +2108,13 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-2">
                 <Share2 className="h-4 w-4 text-blue-400" />
-                Today&apos;s Social Media Posts ({todaySocialPosts.length})
+                {isViewingToday
+                  ? `Today's Social Media Posts (${reportSocialPosts.length})`
+                  : `Social Media Posts (${selectedReportDate}) [${reportSocialPosts.length}]`}
               </h3>
-              {publishedSocialToday.length > 0 && (
+              {publishedSocialOnDate.length > 0 && (
                 <span className="text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 px-1.5 py-0.5 rounded-full">
-                  {publishedSocialToday.length} Live
+                  {publishedSocialOnDate.length} Live
                 </span>
               )}
             </div>
@@ -2089,9 +2145,11 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
             </div>
           </div>
 
-          {todaySocialPosts.length === 0 ? (
+          {reportSocialPosts.length === 0 ? (
             <div className="py-4 text-center rounded-xl bg-zinc-950/40 border border-zinc-800/60">
-              <p className="text-xs text-zinc-500">No social media posts scheduled for today.</p>
+              <p className="text-xs text-zinc-500">
+                No social media posts scheduled for {isViewingToday ? 'today' : selectedReportDate}.
+              </p>
               <button
                 type="button"
                 onClick={() => {
@@ -2100,12 +2158,12 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                 }}
                 className="mt-2 text-xs font-semibold text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
-                <Plus className="h-3 w-3" /> Log a social post for today
+                <Plus className="h-3 w-3" /> Log a social post for this date
               </button>
             </div>
           ) : (
             <div className="space-y-2">
-              {todaySocialPosts.map((post) => {
+              {reportSocialPosts.map((post) => {
                 const style = getPlatformBadge(post.platform);
                 const isPublished = post.status === 'published';
 
