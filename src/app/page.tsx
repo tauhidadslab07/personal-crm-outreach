@@ -138,6 +138,11 @@ function CRMContent() {
                 setEditingTask(t);
                 setIsTaskModalOpen(true);
               }}
+              onOpenBulkImport={() => setIsBulkImportOpen(true)}
+              onOpenNewLead={() => {
+                setNicheForNewLead(undefined);
+                setIsNewLeadOpen(true);
+              }}
             />
           )}
 

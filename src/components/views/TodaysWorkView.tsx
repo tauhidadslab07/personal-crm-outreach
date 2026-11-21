@@ -15,7 +15,8 @@ import { SnoozeModal } from '../modals/SnoozeModal';
 import { SCRIPT_VARIANTS_MAP, interpolateTemplate, buildWhatsAppUrl, WIN_BACK_TEMPLATES, buildQuickMeetPitch, getPrefilledMessageForStage } from '@/lib/whatsapp';
 import { getTodayISO, isOverdue, getDaysDifferenceFromToday, formatTime12h, STAGE_TITLES, getDaysAgo } from '@/lib/date-utils';
 import { downloadDatabaseBackup, isWeeklyBackupDue } from '@/lib/backup';
-import { Lead, CadenceStage, CadenceStageNumber, KillSwitchStatus, Task } from '@/types/crm';
+import { Lead, CadenceStage, CadenceStageNumber, KillSwitchStatus, Task, SocialPost } from '@/types/crm';
+import { SocialPostModal } from '../modals/SocialPostModal';
 import {
   Send,
   Calendar,
@@ -50,6 +51,14 @@ import {
   Building2,
   Code,
   Zap,
+  AlertTriangle,
+  UploadCloud,
+  UserPlus,
+  Share2,
+  BarChart3,
+  Check,
+  Trash2,
+  Edit3,
 } from 'lucide-react';
 import { buildGoogleCalendarUrl, downloadICSFile } from '@/lib/calendar';
 
@@ -58,6 +67,8 @@ interface TodaysWorkViewProps {
   onOpenMeetingOutcome: (meeting: any) => void;
   onOpenNewTask: () => void;
   onEditTask?: (task: Task) => void;
+  onOpenBulkImport?: () => void;
+  onOpenNewLead?: () => void;
 }
 
 export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
@@ -65,6 +76,8 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   onOpenMeetingOutcome,
   onOpenNewTask,
   onEditTask,
+  onOpenBulkImport,
+  onOpenNewLead,
 }) => {
   const setActiveTab = useCRMStore((s) => s.setActiveTab);
   const leads = useCRMStore((s) => s.leads);
@@ -90,6 +103,9 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const queueFromPool = useCRMStore((s) => s.queueFromPool);
   const templates = useCRMStore((s) => s.templates);
   const moveAllUnsentStage0ToPool = useCRMStore((s) => s.moveAllUnsentStage0ToPool);
+  const socialPosts = useCRMStore((s) => s.socialPosts) || [];
+  const toggleSocialPostPublished = useCRMStore((s) => s.toggleSocialPostPublished);
+  const deleteSocialPost = useCRMStore((s) => s.deleteSocialPost);
 
   const [activeBucket, setActiveBucket] = useState<'all' | 'engaged' | 'revival' | CadenceStageNumber>('all');
   const [warmthFilter, setWarmthFilter] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
@@ -101,12 +117,41 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const [selectedCustomScripts, setSelectedCustomScripts] = useState<Record<string, string>>({});
   const [selectedRevivalAngle, setSelectedRevivalAngle] = useState<Record<string, string>>({});
   const [showBackupAlert, setShowBackupAlert] = useState(false);
+  const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
+  const [editingSocialPost, setEditingSocialPost] = useState<SocialPost | undefined>(undefined);
+  const [copiedReport, setCopiedReport] = useState(false);
   const today = getTodayISO();
 
   useEffect(() => {
     if (isWeeklyBackupDue()) {
       setShowBackupAlert(true);
     }
+
+    // Auto-sync browser state to disk crm_database.json
+    try {
+      const s = useCRMStore.getState();
+      fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system: 'Nexus CRM - WhatsApp Outreach Cadence Engine',
+          version: '2.0.0',
+          data: {
+            leads: s.leads,
+            stages: s.stages,
+            meetings: s.meetings,
+            projects: s.projects,
+            tasks: s.tasks,
+            templates: s.templates,
+            niches: s.niches,
+            senderProfiles: s.senderProfiles,
+            activeSenderProfileId: s.activeSenderProfileId,
+            dailyGoal: s.dailyGoal,
+            streakDays: s.streakDays,
+          },
+        }),
+      }).catch(() => {});
+    } catch {}
   }, []);
 
   const handleQuickBackup = () => {
@@ -188,6 +233,14 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const poolLeadsCount = leads.filter(
     (l) => l.killSwitchStatus === 'active' && l.currentStage === 0 && !l.isQueuedForToday
   ).length;
+
+  // Track completely fresh leads that have received zero outreach messages
+  const sentLeadIdSet = new Set(stages.filter((s) => s.isSent).map((s) => s.leadId));
+  const untouchedFreshLeads = leads.filter(
+    (l) => l.killSwitchStatus === 'active' && l.currentStage === 0 && !sentLeadIdSet.has(l.id)
+  );
+  const untouchedFreshCount = untouchedFreshLeads.length;
+  const isLowLeadStock = untouchedFreshCount < 15;
 
   const unsentStage0QueuedCount = leads.filter(
     (l) => l.currentStage === 0 && l.isQueuedForToday
@@ -332,6 +385,83 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
     }
   };
 
+  // Social media metrics
+  const todaySocialPosts = socialPosts.filter((p) => p.scheduledDate === today);
+  const publishedSocialToday = todaySocialPosts.filter((p) => p.status === 'published');
+  const scheduledSocialToday = todaySocialPosts.filter((p) => p.status !== 'published');
+
+  const newProspectsSentToday = stagesSentToday.filter((s) => s.stageNumber === 0).length;
+  const followupsSentToday = stagesSentToday.filter((s) => s.stageNumber > 0).length;
+  const completedTasksToday = todayTasks.filter((t) => t.isCompleted);
+
+  // Copy Daily Work & Activity Execution Report to clipboard
+  const handleCopyDailyReport = () => {
+    const dateFormatted = new Date().toLocaleDateString('en-US', {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+
+    const reportLines = [
+      `📊 *DAILY ACTIVITY & EXECUTION REPORT* (${dateFormatted})`,
+      `───────────────────────────────`,
+      `🚀 *WhatsApp Outreach:*`,
+      `  • Fresh Outreach Sent: ${newProspectsSentToday}`,
+      `  • Cadence Follow-ups: ${followupsSentToday}`,
+      `  • Total Messages Today: ${completedTodayCount}`,
+      ``,
+      `📱 *Social Media Posts:*`,
+      `  • Published: ${publishedSocialToday.length} of ${todaySocialPosts.length}`,
+      ...(todaySocialPosts.length > 0
+        ? todaySocialPosts.map(
+            (p) =>
+              `    - [${p.platform.toUpperCase()}] ${p.title} (${
+                p.status === 'published' ? '✅ Published' : '⏳ Scheduled'
+              })`
+          )
+        : ['    - No posts logged for today']),
+      ``,
+      `✅ *Operational Tasks:*`,
+      `  • Completed: ${completedTasksToday.length} of ${todayTasks.length}`,
+      ...(todayTasks.length > 0
+        ? todayTasks.map((t) => `    - [${t.isCompleted ? '✓' : ' '}] ${t.title}`)
+        : ['    - No tasks scheduled for today']),
+      ``,
+      `📅 *Meetings Today:* ${todayMeetings.length}`,
+      `🎯 *Pipeline Active Leads:* ${leads.filter((l) => l.killSwitchStatus === 'active').length}`,
+      `───────────────────────────────`,
+      `System: Nexus CRM Outreach Engine`,
+    ];
+
+    navigator.clipboard.writeText(reportLines.join('\n'));
+    setCopiedReport(true);
+    setToastMessage('📋 Daily Execution Report copied to clipboard!');
+    setTimeout(() => {
+      setCopiedReport(false);
+      setToastMessage(null);
+    }, 3500);
+  };
+
+  const getPlatformBadge = (platform: string) => {
+    switch (platform) {
+      case 'linkedin':
+        return { label: 'LinkedIn', color: 'text-blue-400', bg: 'bg-blue-950/40 border-blue-500/30' };
+      case 'facebook':
+        return { label: 'Facebook', color: 'text-sky-400', bg: 'bg-sky-950/40 border-sky-500/30' };
+      case 'twitter':
+        return { label: 'X / Twitter', color: 'text-zinc-200', bg: 'bg-zinc-800/60 border-zinc-700' };
+      case 'instagram':
+        return { label: 'Instagram', color: 'text-pink-400', bg: 'bg-pink-950/40 border-pink-500/30' };
+      case 'youtube':
+        return { label: 'YouTube', color: 'text-rose-400', bg: 'bg-rose-950/40 border-rose-500/30' };
+      case 'tiktok':
+        return { label: 'TikTok', color: 'text-teal-400', bg: 'bg-teal-950/40 border-teal-500/30' };
+      default:
+        return { label: 'Other', color: 'text-emerald-400', bg: 'bg-zinc-800 border-zinc-700' };
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Weekly JSON Safety Backup Reminder Banner */}
@@ -397,6 +527,50 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
         </div>
       )}
 
+      {/* ⚠️ Low Lead Inventory Alert (< 15 Untouched Fresh Leads) */}
+      {isLowLeadStock && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-amber-950/50 via-amber-900/25 to-zinc-900 border-2 border-amber-500/50 text-amber-200 shadow-xl shadow-amber-950/30 animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-amber-500/20 rounded-xl border border-amber-500/40 text-amber-400 shrink-0 animate-pulse">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-amber-200 flex items-center gap-2 flex-wrap">
+                <span>⚠️ Need to collect new lead! (Pipeline Stock Low)</span>
+                <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full font-extrabold uppercase tracking-wide">
+                  Only {untouchedFreshCount} Untouched Left
+                </span>
+              </p>
+              <p className="text-xs text-amber-300/80 mt-1">
+                আপনার সিস্টেমে এখনো কোনো মেসেজ না পাওয়া ফ্রেশ লিডের সংখ্যা <strong>{untouchedFreshCount} টিতে</strong> নেমে এসেছে (১৫টির কম)। দৈনিক ক্যাডেন্স অবিরাম চালু রাখতে নতুন লিড সংগ্রহ ও আপলোড করুন!
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+            {onOpenBulkImport && (
+              <button
+                type="button"
+                onClick={onOpenBulkImport}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
+              >
+                <UploadCloud className="h-4 w-4" />
+                <span>Bulk Import (B)</span>
+              </button>
+            )}
+            {onOpenNewLead && (
+              <button
+                type="button"
+                onClick={onOpenNewLead}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-950/40 hover:bg-amber-900/60 text-amber-200 px-3 py-2 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>Add Lead (N)</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Floating Real-time Success Toast */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-2xl shadow-emerald-950/80 border border-emerald-400/40 animate-in fade-in slide-in-from-top-4">
@@ -404,6 +578,172 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
           <span>{toastMessage}</span>
         </div>
       )}
+
+      {/* 2. Daily Execution Report / দৈনিক কাজের রিপোর্ট */}
+      <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900/90 via-zinc-900/70 to-zinc-950 p-4 sm:p-5 shadow-xl relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-800/80">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 shrink-0">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
+                  <span>Daily Execution Report</span>
+                  <span className="text-xs font-normal text-zinc-400">(দৈনিক কাজের রিপোর্ট)</span>
+                </h2>
+                <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-zinc-700">
+                  {today}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                আপনার আজকের হোয়াটসঅ্যাপ আউটরিচ, সোশ্যাল মিডিয়া পোস্ট ও কমপ্লিট করা টাস্কের রিয়েল-টাইম সারসংক্ষেপ।
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={handleCopyDailyReport}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer ${
+                copiedReport
+                  ? 'bg-emerald-600 text-white border border-emerald-400 shadow-emerald-950/50'
+                  : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 hover:text-white'
+              }`}
+              title="Copy formatted daily work report to clipboard"
+            >
+              {copiedReport ? (
+                <>
+                  <Check className="h-4 w-4 text-emerald-200" />
+                  <span>✓ Report Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 text-emerald-400" />
+                  <span>Copy Daily Report</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setEditingSocialPost(undefined);
+                setIsSocialModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 px-3.5 py-2 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>+ Log Social Post</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Execution Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4">
+          {/* Card 1: WhatsApp Outreach */}
+          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-zinc-700 transition-colors">
+            <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
+              <span className="font-semibold flex items-center gap-1.5">
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-400" /> WhatsApp Outreach
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                {completedTodayCount >= (totalTodayGoal || 20) ? '🎯 Goal Met' : 'In Progress'}
+              </span>
+            </div>
+            <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
+              {completedTodayCount}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {totalTodayGoal > 0 ? totalTodayGoal : 20} sent</span>
+            </div>
+            <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
+              <span>{newProspectsSentToday} Fresh</span>
+              <span>•</span>
+              <span>{followupsSentToday} Follow-ups</span>
+            </div>
+          </div>
+
+          {/* Card 2: Social Media Posts */}
+          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-zinc-700 transition-colors">
+            <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
+              <span className="font-semibold flex items-center gap-1.5">
+                <Share2 className="h-3.5 w-3.5 text-blue-400" /> Social Media Posts
+              </span>
+              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                publishedSocialToday.length > 0
+                  ? 'bg-blue-500/10 text-blue-300 border-blue-500/20'
+                  : 'bg-zinc-800 text-zinc-400 border-zinc-700'
+              }`}>
+                {publishedSocialToday.length > 0 ? `${publishedSocialToday.length} Live` : 'No posts yet'}
+              </span>
+            </div>
+            <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
+              {publishedSocialToday.length}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {todaySocialPosts.length} published</span>
+            </div>
+            <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
+              <span>{scheduledSocialToday.length} Scheduled</span>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSocialPost(undefined);
+                  setIsSocialModalOpen(true);
+                }}
+                className="text-cyan-400 hover:underline cursor-pointer"
+              >
+                + Add Post
+              </button>
+            </div>
+          </div>
+
+          {/* Card 3: Operational Tasks */}
+          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-zinc-700 transition-colors">
+            <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
+              <span className="font-semibold flex items-center gap-1.5">
+                <CheckSquare className="h-3.5 w-3.5 text-amber-400" /> Operational Tasks
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                {todayTasks.length === 0 ? 'Clear' : `${completedTasksToday.length}/${todayTasks.length} Done`}
+              </span>
+            </div>
+            <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
+              {completedTasksToday.length}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {todayTasks.length} done</span>
+            </div>
+            <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
+              <span>{todayTasks.length - completedTasksToday.length} Pending</span>
+              <span>•</span>
+              <button
+                type="button"
+                onClick={onOpenNewTask}
+                className="text-amber-400 hover:underline cursor-pointer"
+              >
+                + New Task
+              </button>
+            </div>
+          </div>
+
+          {/* Card 4: Pipeline Health */}
+          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-zinc-700 transition-colors">
+            <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
+              <span className="font-semibold flex items-center gap-1.5">
+                <Zap className="h-3.5 w-3.5 text-purple-400" /> Pipeline & Meetings
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">
+                {todayMeetings.length} Meetings
+              </span>
+            </div>
+            <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
+              {leads.filter((l) => l.killSwitchStatus === 'active').length}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">active prospects</span>
+            </div>
+            <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
+              <span>{leads.filter((l) => l.killSwitchStatus === 'booked_meeting').length} Converted Deals</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* 2. Today's Meetings Quick Strip */}
       {todayMeetings.length > 0 && (
@@ -1680,43 +2020,207 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
           )}
         </div>
 
-        {/* Project Delivery Deadlines */}
+        {/* Today's Social Media Posts Tracker */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-2">
-              <Flame className="h-4 w-4 text-amber-400" />
-              Project Deadlines Due Today
-            </h3>
-            <span className="text-xs text-zinc-500 font-mono">
-              {todayProjectDeadlines.length} due
-            </span>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-2">
+                <Share2 className="h-4 w-4 text-blue-400" />
+                Today&apos;s Social Media Posts ({todaySocialPosts.length})
+              </h3>
+              {publishedSocialToday.length > 0 && (
+                <span className="text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 px-1.5 py-0.5 rounded-full">
+                  {publishedSocialToday.length} Live
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSocialPost(undefined);
+                  setIsSocialModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-600/20 border border-blue-500/30 hover:bg-blue-600/30 px-2.5 py-1 text-xs font-semibold text-blue-300 transition-all cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Log Post
+              </button>
+            </div>
           </div>
 
-          {todayProjectDeadlines.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-3">No delivery deadlines scheduled for today.</p>
+          {todaySocialPosts.length === 0 ? (
+            <div className="py-4 text-center rounded-xl bg-zinc-950/40 border border-zinc-800/60">
+              <p className="text-xs text-zinc-500">No social media posts scheduled for today.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSocialPost(undefined);
+                  setIsSocialModalOpen(true);
+                }}
+                className="mt-2 text-xs font-semibold text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="h-3 w-3" /> Log a social post for today
+              </button>
+            </div>
           ) : (
             <div className="space-y-2">
-              {todayProjectDeadlines.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="p-3 rounded-xl border border-amber-500/30 bg-amber-950/15 space-y-1"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-zinc-100">{proj.projectName}</span>
-                    <span className="text-xs font-mono font-bold text-amber-400">
-                      ${proj.totalOrderValue.toLocaleString()}
-                    </span>
+              {todaySocialPosts.map((post) => {
+                const style = getPlatformBadge(post.platform);
+                const isPublished = post.status === 'published';
+
+                return (
+                  <div
+                    key={post.id}
+                    className={`group flex items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all ${
+                      isPublished
+                        ? 'border-zinc-800 bg-zinc-900/80 hover:border-zinc-700'
+                        : 'border-zinc-800/80 bg-zinc-900/40 hover:border-zinc-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      {/* One-click Status Toggle Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleSocialPostPublished(post.id);
+                          setToastMessage(
+                            isPublished
+                              ? `Post "${post.title}" set to Scheduled.`
+                              : `✓ Post "${post.title}" marked as Published!`
+                          );
+                          setTimeout(() => setToastMessage(null), 3000);
+                        }}
+                        title={isPublished ? 'Click to mark as Scheduled' : 'Click to mark as Published'}
+                        className="text-zinc-500 hover:text-emerald-400 transition-colors cursor-pointer shrink-0"
+                      >
+                        {isPublished ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Square className="h-4 w-4 text-zinc-500 shrink-0" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`text-xs font-semibold truncate ${
+                              isPublished ? 'text-zinc-200' : 'text-zinc-400'
+                            }`}
+                          >
+                            {post.title}
+                          </span>
+
+                          {/* Platform Badge */}
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${style.bg} ${style.color}`}
+                          >
+                            {style.label}
+                          </span>
+
+                          {/* Time */}
+                          {post.scheduledTime && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-1.5 py-0.2 rounded-md">
+                              <Clock className="h-2.5 w-2.5 text-cyan-400" />
+                              {post.scheduledTime}
+                            </span>
+                          )}
+
+                          {/* Status */}
+                          <span
+                            className={`text-[9px] font-mono uppercase px-1.5 py-0.2 rounded-full border ${
+                              isPublished
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                                : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                            }`}
+                          >
+                            {isPublished ? 'Live' : 'Scheduled'}
+                          </span>
+                        </div>
+
+                        {post.postUrl && (
+                          <div className="mt-1">
+                            <a
+                              href={post.postUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[10px] text-cyan-400 hover:underline inline-flex items-center gap-1 truncate max-w-xs"
+                            >
+                              <ExternalLink className="h-2.5 w-2.5" />
+                              <span>{post.postUrl}</span>
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {/* Edit Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingSocialPost(post);
+                          setIsSocialModalOpen(true);
+                        }}
+                        title="Edit post details"
+                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-cyan-300 transition-opacity rounded hover:bg-zinc-800 cursor-pointer"
+                      >
+                        <Edit2 className="h-3 w-3" />
+                      </button>
+
+                      {/* Delete Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteSocialPost(post.id);
+                          setToastMessage(`Post deleted.`);
+                          setTimeout(() => setToastMessage(null), 2500);
+                        }}
+                        title="Delete post"
+                        className="opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-rose-400 transition-opacity rounded hover:bg-zinc-800 cursor-pointer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-zinc-400">
-                    <span>Client: {proj.clientName}</span>
-                    <span className="capitalize text-emerald-400 font-semibold">{proj.status.replace('_', ' ')}</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
       </section>
+
+      {/* Project Delivery Deadlines */}
+      {todayProjectDeadlines.length > 0 && (
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-zinc-100 uppercase tracking-wider flex items-center gap-2">
+              <Flame className="h-4 w-4 text-amber-400" />
+              Project Deadlines Due Today ({todayProjectDeadlines.length})
+            </h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {todayProjectDeadlines.map((proj) => (
+              <div
+                key={proj.id}
+                className="p-3 rounded-xl border border-amber-500/30 bg-amber-950/15 space-y-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-zinc-100">{proj.projectName}</span>
+                  <span className="text-xs font-mono font-bold text-amber-400">
+                    ${proj.totalOrderValue.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-zinc-400">
+                  <span>Client: {proj.clientName}</span>
+                  <span className="capitalize text-emerald-400 font-semibold">{proj.status.replace('_', ' ')}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Instant Objection Playbook & Voice Note Scripts Modal */}
       <ObjectionBusterModal
@@ -1735,6 +2239,16 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
           setToastMessage(`✓ Follow-up for "${leadName}" snoozed to ${date}.`);
           setTimeout(() => setToastMessage(null), 3500);
         }}
+      />
+
+      {/* Social Media Post Modal */}
+      <SocialPostModal
+        isOpen={isSocialModalOpen}
+        onClose={() => {
+          setIsSocialModalOpen(false);
+          setEditingSocialPost(undefined);
+        }}
+        existingPost={editingSocialPost}
       />
     </div>
   );

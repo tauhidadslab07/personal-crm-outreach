@@ -300,23 +300,29 @@ export const TemplatesView: React.FC = () => {
 
             const stageBadgeLabel =
               template.stageNumber === 0
-                ? '1st Message (Initial Outreach)'
-                : template.stageNumber === 5
-                ? 'Follow-up 5 (Breakup)'
-                : `Follow-up ${template.stageNumber}`;
+                ? 'Email 1: মূল ইমেইল (Day 1)'
+                : template.stageNumber === 1
+                ? 'Email 2: Follow-up 1 (Day 4)'
+                : template.stageNumber === 2
+                ? 'Email 3: Follow-up 2 (Day 8)'
+                : template.stageNumber === 3
+                ? 'Email 4: Follow-up 3 (Day 13)'
+                : template.stageNumber === 4
+                ? 'Email 5: Follow-up 4 (Day 19 - Break-up)'
+                : 'Follow-up 5 (Optional)';
 
             const cadenceIntervalText =
               template.stageNumber === 0
-                ? 'Day 1: Zero-Friction Pitch'
+                ? 'Email 1: Day 1 (মূল ইমেইল/মেসেজ)'
                 : template.stageNumber === 1
-                ? 'Day 3 (+2d interval): B2B Margin Value'
+                ? 'Email 2 (Follow-up 1): Day 4 (৩ দিন পর)'
                 : template.stageNumber === 2
-                ? 'Day 7 (+4d interval): White-Label Guarantee'
+                ? 'Email 3 (Follow-up 2): Day 8 (৪ দিন পর)'
                 : template.stageNumber === 3
-                ? 'Day 12 (+5d interval): Zero-Risk 1-Site Test'
+                ? 'Email 4 (Follow-up 3): Day 13 (৫ দিন পর)'
                 : template.stageNumber === 4
-                ? 'Day 18 (+6d interval): On-Demand Ping'
-                : 'Day 25 (+7d interval): Respectful Closer';
+                ? 'Email 5 (Follow-up 4): Day 19 (৬ দিন পর - Break-up Email)'
+                : 'Day 26 (+7 দিন পর): Optional Follow-up 5';
 
             return (
               <div

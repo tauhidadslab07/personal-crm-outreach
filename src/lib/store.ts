@@ -15,8 +15,9 @@ import {
   CRMTab,
   StageViewStatus,
   SenderProfile,
+  SocialPost,
 } from '@/types/crm';
-import { getInitialSeedData, DEFAULT_NICHES, DEFAULT_SENDER_PROFILES } from './seed-data';
+import { getInitialSeedData, DEFAULT_NICHES, DEFAULT_SENDER_PROFILES, DEFAULT_SOCIAL_POSTS } from './seed-data';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
 import { addDays, CADENCE_INTERVAL_DAYS, getTodayISO, STAGE_TITLES } from './date-utils';
 import { buildWhatsAppUrl, getPrefilledMessageForStage, WIN_BACK_TEMPLATES, interpolateTemplate, DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
@@ -33,6 +34,7 @@ interface CRMState {
   templates: CadenceTemplate[];
   niches: Niche[];
   senderProfiles: SenderProfile[];
+  socialPosts: SocialPost[];
   activeSenderProfileId: string;
   activeTab: CRMTab;
   searchQuery: string;
@@ -129,6 +131,12 @@ interface CRMState {
   // Template Actions
   updateTemplate: (id: string, content: string, name?: string) => void;
   resetTemplatesToDefault: () => void;
+
+  // Social Media Post Actions
+  addSocialPost: (postInput: Omit<SocialPost, 'id' | 'createdAt'>) => SocialPost;
+  updateSocialPost: (id: string, updates: Partial<SocialPost>) => void;
+  toggleSocialPostPublished: (id: string) => void;
+  deleteSocialPost: (id: string) => void;
 }
 
 export const useCRMStore = create<CRMState>()(
@@ -1144,6 +1152,59 @@ export const useCRMStore = create<CRMState>()(
       resetTemplatesToDefault: () => {
         set({ templates: DEFAULT_CADENCE_TEMPLATES });
       },
+
+      addSocialPost: (postInput) => {
+        const id = `post-${Date.now()}`;
+        const newPost: SocialPost = {
+          ...postInput,
+          id,
+          createdAt: new Date().toISOString(),
+          publishedAt: postInput.status === 'published' ? new Date().toISOString() : undefined,
+        };
+        set((state) => ({
+          socialPosts: [newPost, ...(state.socialPosts || [])],
+        }));
+        return newPost;
+      },
+
+      updateSocialPost: (id, updates) => {
+        set((state) => ({
+          socialPosts: (state.socialPosts || []).map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  ...updates,
+                  publishedAt:
+                    updates.status === 'published' && !p.publishedAt
+                      ? new Date().toISOString()
+                      : updates.status && updates.status !== 'published'
+                      ? undefined
+                      : p.publishedAt,
+                }
+              : p
+          ),
+        }));
+      },
+
+      toggleSocialPostPublished: (id) => {
+        set((state) => ({
+          socialPosts: (state.socialPosts || []).map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  status: p.status === 'published' ? 'draft' : 'published',
+                  publishedAt: p.status === 'published' ? undefined : new Date().toISOString(),
+                }
+              : p
+          ),
+        }));
+      },
+
+      deleteSocialPost: (id) => {
+        set((state) => ({
+          socialPosts: (state.socialPosts || []).filter((p) => p.id !== id),
+        }));
+      },
     }),
     {
       name: 'personal-crm-storage-v2',
@@ -1155,6 +1216,7 @@ export const useCRMStore = create<CRMState>()(
         tasks: state.tasks,
         templates: state.templates,
         niches: state.niches,
+        socialPosts: state.socialPosts,
         dailyGoal: state.dailyGoal,
         streakDays: state.streakDays,
       }),
@@ -1179,6 +1241,11 @@ export const useCRMStore = create<CRMState>()(
             ? persistedTemplates
             : DEFAULT_CADENCE_TEMPLATES;
 
+        const resolvedSocialPosts: SocialPost[] =
+          Array.isArray(persistedState?.socialPosts) && persistedState.socialPosts.length > 0
+            ? persistedState.socialPosts
+            : DEFAULT_SOCIAL_POSTS;
+
         if (hasLegacyDummyData || persistedLeads.length === 0) {
           return {
             ...currentState,
@@ -1189,6 +1256,7 @@ export const useCRMStore = create<CRMState>()(
             tasks: persistedState?.tasks || [],
             templates: resolvedTemplates,
             niches: DEFAULT_NICHES,
+            socialPosts: resolvedSocialPosts,
           };
         }
 
@@ -1196,6 +1264,7 @@ export const useCRMStore = create<CRMState>()(
           ...currentState,
           ...persistedState,
           templates: resolvedTemplates,
+          socialPosts: resolvedSocialPosts,
           niches:
             Array.isArray(persistedState?.niches) && persistedState.niches.length > 0
               ? persistedState.niches
@@ -1205,3 +1274,36 @@ export const useCRMStore = create<CRMState>()(
     }
   )
 );
+
+// Auto-sync Zustand state to local disk (crm_database.json) in real time
+if (typeof window !== 'undefined') {
+  let syncTimeout: any;
+  useCRMStore.subscribe((state) => {
+    clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(() => {
+      fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system: 'Nexus CRM - WhatsApp Outreach Cadence Engine',
+          version: '2.0.0',
+          data: {
+            leads: state.leads,
+            stages: state.stages,
+            meetings: state.meetings,
+            projects: state.projects,
+            tasks: state.tasks,
+            templates: state.templates,
+            niches: state.niches,
+            senderProfiles: state.senderProfiles,
+            socialPosts: state.socialPosts,
+            activeSenderProfileId: state.activeSenderProfileId,
+            dailyGoal: state.dailyGoal,
+            streakDays: state.streakDays,
+          },
+        }),
+      }).catch(() => {});
+    }, 1000);
+  });
+}
+

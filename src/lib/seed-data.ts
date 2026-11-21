@@ -1,6 +1,53 @@
-import { Lead, CadenceStage, Meeting, Project, Task, CadenceTemplate, Niche, SenderProfile } from '@/types/crm';
+import { Lead, CadenceStage, Meeting, Project, Task, CadenceTemplate, Niche, SenderProfile, SocialPost } from '@/types/crm';
 import { DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
+import { getTodayISO, addDays } from './date-utils';
+
+export const DEFAULT_SOCIAL_POSTS: SocialPost[] = [
+  {
+    id: 'post-1',
+    platform: 'linkedin',
+    title: 'Server-Side Tracking (Meta CAPI) vs Client-Side Pixel - কেন এজেন্সিদের এখন সতর্ক হতে হবে',
+    content: 'iOS 17 এবং Safari ITP আপডেটের কারণে ব্রাউজার পিক্সেল এখন ৩০-৪০% কনভার্সন ডেটা ড্রপ করছে। ওয়েব এজেন্সিদের জন্য হোয়াইট-লেবেল ট্র্যাকিং পার্টনারশিপের সুযোগ...',
+    postUrl: 'https://linkedin.com',
+    mediaType: 'carousel',
+    status: 'published',
+    scheduledDate: getTodayISO(),
+    scheduledTime: '10:30',
+    publishedAt: new Date().toISOString(),
+    metrics: { views: 340, likes: 28, comments: 6 },
+    notes: 'B2B এজেন্সিদের কাছ থেকে ৩টি ইনবক্স ইনকোয়ারি এসেছে',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'post-2',
+    platform: 'facebook',
+    title: 'ই-কমার্স ওয়েবসাইটের অ্যাড অপ্টিমাইজেশনে First-Party Server Data এর ভূমিকা',
+    content: 'Meta CAPI & GA4 Server Container সেটআপ কীভাবে ই-কমার্সের রিটার্ন অন অ্যাড স্পেন্ড (ROAS) বাড়ায় তার একটি কেস-স্টাডি...',
+    postUrl: 'https://facebook.com',
+    mediaType: 'image',
+    status: 'published',
+    scheduledDate: getTodayISO(),
+    scheduledTime: '15:00',
+    publishedAt: new Date().toISOString(),
+    metrics: { views: 512, likes: 45, comments: 12 },
+    notes: 'ই-কমার্স ক্লায়েন্ট গ্রুপে শেয়ার করা হয়েছে',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'post-3',
+    platform: 'linkedin',
+    title: 'ওয়েব ডেভেলপারদের জন্য ১০% ফ্ল্যাট রেভিনিউ শেয়ার মডেল: হোয়াইট-লেবেল পার্টনারশিপ',
+    content: 'ওয়েবসাইট ডেলিভারির পর ক্লায়েন্টকে সার্ভার ট্র্যাকিং অফার করে ডেভেলপাররা কোনো কোডিং প্যারা ছাড়াই বাড়তি প্রফিট করতে পারেন...',
+    postUrl: 'https://linkedin.com',
+    mediaType: 'text',
+    status: 'scheduled',
+    scheduledDate: addDays(getTodayISO(), 1),
+    scheduledTime: '11:00',
+    notes: 'কাল সকাল ১১টায় পোস্ট শিডিউল করা',
+    createdAt: new Date().toISOString(),
+  },
+];
 
 export const DEFAULT_SENDER_PROFILES: SenderProfile[] = [
   {
@@ -51,6 +98,7 @@ export function getInitialSeedData(): {
   templates: CadenceTemplate[];
   niches: Niche[];
   senderProfiles: SenderProfile[];
+  socialPosts: SocialPost[];
 } {
   return {
     leads: DEFAULT_BD_LEADS,
@@ -61,5 +109,6 @@ export function getInitialSeedData(): {
     templates: DEFAULT_CADENCE_TEMPLATES,
     niches: DEFAULT_NICHES,
     senderProfiles: DEFAULT_SENDER_PROFILES,
+    socialPosts: DEFAULT_SOCIAL_POSTS,
   };
 }

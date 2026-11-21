@@ -1,29 +1,29 @@
 import { CadenceStageNumber } from '@/types/crm';
 
 /**
- * Cadence interval days after sending current stage (Ideal Formula):
- * Stage 0 (Initial Day 1)  -> Next is FU 1 in +2 days (Day 3)
- * Stage 1 (FU 1 Day 3)     -> Next is FU 2 in +4 days (Day 7)
- * Stage 2 (FU 2 Day 7)     -> Next is FU 3 in +5 days (Day 12)
- * Stage 3 (FU 3 Day 12)    -> Next is FU 4 in +6 days (Day 18)
- * Stage 4 (FU 4 Day 18)    -> Next is FU 5 (Breakup) in +7 days (Day 25)
+ * Cadence interval days after sending current stage (5-Stage Formula):
+ * Email 1: Day 1 (মূল ইমেইল/মেসেজ)             -> Next is FU 1 in +3 days (Day 4)
+ * Email 2 (Follow-up 1): Day 4 (৩ দিন পর)      -> Next is FU 2 in +4 days (Day 8)
+ * Email 3 (Follow-up 2): Day 8 (৪ দিন পর)      -> Next is FU 3 in +5 days (Day 13)
+ * Email 4 (Follow-up 3): Day 13 (৫ দিন পর)     -> Next is FU 4 in +6 days (Day 19 - Break-up Email)
+ * Email 5 (Follow-up 4): Day 19 (৬ দিন পর)     -> Break-up Email / Terminal
  */
 export const CADENCE_INTERVAL_DAYS: Record<CadenceStageNumber, number> = {
-  0: 2, // FU 1 in 2 days (Day 3)
-  1: 4, // FU 2 in 4 days (Day 7)
-  2: 5, // FU 3 in 5 days (Day 12)
-  3: 6, // FU 4 in 6 days (Day 18)
-  4: 7, // FU 5 in 7 days (Day 25)
+  0: 3, // Email 2 (Follow-up 1) in +3 days (Day 4)
+  1: 4, // Email 3 (Follow-up 2) in +4 days (Day 8)
+  2: 5, // Email 4 (Follow-up 3) in +5 days (Day 13)
+  3: 6, // Email 5 (Follow-up 4 - Breakup) in +6 days (Day 19)
+  4: 7, // Follow-up 5 (Optional) in +7 days (Day 26)
   5: 0, // Terminal
 };
 
 export const STAGE_TITLES: Record<CadenceStageNumber, string> = {
-  0: 'Initial Outreach',
-  1: 'Follow-up 1',
-  2: 'Follow-up 2',
-  3: 'Follow-up 3',
-  4: 'Follow-up 4',
-  5: 'Follow-up 5 (Breakup)',
+  0: 'Email 1: Day 1 (মূল ইমেইল)',
+  1: 'Email 2: Day 4 (Follow-up 1)',
+  2: 'Email 3: Day 8 (Follow-up 2)',
+  3: 'Email 4: Day 13 (Follow-up 3)',
+  4: 'Email 5: Day 19 (Break-up Email)',
+  5: 'Follow-up 5 (Completed)',
 };
 
 const STABLE_DEFAULT_DATE = '2026-10-13';

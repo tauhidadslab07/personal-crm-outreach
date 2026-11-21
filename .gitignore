@@ -41,3 +41,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# WhatsApp Outreach Session & Logs
+.whatsapp_session/
+outreach_history.log
+crm_database.json
+

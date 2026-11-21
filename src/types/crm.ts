@@ -118,6 +118,30 @@ export type Task = {
   createdAt: string;
 };
 
+export type SocialPlatform = 'facebook' | 'linkedin' | 'twitter' | 'instagram' | 'youtube' | 'tiktok' | 'other';
+export type SocialPostStatus = 'published' | 'scheduled' | 'draft';
+
+export type SocialPost = {
+  id: string;
+  platform: SocialPlatform;
+  title: string; // e.g. "Server-Side Tracking benefits for E-commerce"
+  content?: string; // caption / post body / hook
+  postUrl?: string; // live link to the post
+  mediaType?: 'text' | 'image' | 'video' | 'carousel';
+  status: SocialPostStatus;
+  scheduledDate: string; // YYYY-MM-DD
+  scheduledTime?: string; // HH:mm
+  publishedAt?: string; // ISO string / time
+  metrics?: {
+    views?: number;
+    likes?: number;
+    comments?: number;
+    shares?: number;
+  };
+  notes?: string;
+  createdAt: string;
+};
+
 export type CadenceTemplate = {
   id: string;
   stageNumber: CadenceStageNumber;
