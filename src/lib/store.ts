@@ -143,17 +143,20 @@ interface CRMState {
   mergeSocialPosts: (newPosts: SocialPost[]) => void;
 
   // Global 9 AM Job Opportunities Actions
+  jobsMode: 'live_jsearch' | 'template_fallback';
   addJob: (jobInput: Partial<JobPost>) => JobPost;
   updateJob: (id: string, updates: Partial<JobPost>) => void;
   markJobApplied: (id: string, notes?: string) => void;
   deleteJob: (id: string) => void;
   refreshJobs: () => void;
+  setLiveJobs: (liveJobs: JobPost[], mode: 'live_jsearch' | 'template_fallback') => void;
 }
 
 export const useCRMStore = create<CRMState>()(
   persist(
     (set, get) => ({
       ...getInitialSeedData(),
+      jobsMode: 'template_fallback',
       activeTab: 'today',
       searchQuery: '',
       selectedNicheFilter: 'all',
@@ -1326,6 +1329,29 @@ export const useCRMStore = create<CRMState>()(
             }
           }
           return { jobs: merged };
+        });
+      },
+
+      setLiveJobs: (liveJobs, mode) => {
+        set((state) => {
+          const existingMap = new Map((state.jobs || []).map((j) => [j.id, j]));
+          const customAdded = (state.jobs || []).filter((j) => j.id.startsWith('job-custom-'));
+          const mergedLive = liveJobs.map((live) => {
+            const existing = existingMap.get(live.id);
+            if (existing) {
+              return {
+                ...live,
+                status: existing.status,
+                appliedAt: existing.appliedAt,
+                notes: existing.notes,
+              };
+            }
+            return live;
+          });
+          return {
+            jobs: [...customAdded, ...mergedLive],
+            jobsMode: mode,
+          };
         });
       },
     }),
