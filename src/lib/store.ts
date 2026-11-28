@@ -1373,7 +1373,11 @@ export const useCRMStore = create<CRMState>()(
         const persistedJobs: JobPost[] = Array.isArray(persistedState?.jobs) ? persistedState.jobs : [];
         const hasAll20Jobs = persistedJobs.length >= 20 && persistedJobs.some((j) => j.id === 'job-loc-10');
         const hasUpwork = persistedJobs.some((j) => (j.source as string) === 'Upwork' || j.applyUrl?.includes('upwork.com'));
-        const resolvedJobs: JobPost[] = hasAll20Jobs && !hasUpwork ? persistedJobs : DEFAULT_JOB_POSTS;
+        const hasBlueOceanLocal = persistedJobs.some(
+          (j) => j.id === 'job-loc-1' && j.businessIndustry?.includes('Foundation')
+        );
+        const resolvedJobs: JobPost[] =
+          hasAll20Jobs && !hasUpwork && hasBlueOceanLocal ? persistedJobs : DEFAULT_JOB_POSTS;
 
         if (hasLegacyDummyData || persistedLeads.length === 0) {
           return {

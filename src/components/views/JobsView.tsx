@@ -319,7 +319,7 @@ export const JobsView: React.FC = () => {
             <div>
               <p className="font-bold text-amber-300">২. পেইড মিডিয়া রোলস (শুধুমাত্র লোকাল বিজনেস):</p>
               <p className="text-zinc-400 text-[11px] mt-0.5">
-                Google Ads, Facebook Ads এবং Paid Media Specialist-এর ক্ষেত্রে শুধুমাত্র Local Businesses (Dental, Clinics, HVAC, Roofing, Salons, Real Estate) টার্গেট করা হবে।
+                Google Ads, Facebook Ads এবং Paid Media Specialist-এর ক্ষেত্রে শুধুমাত্র Blue-Ocean High-Ticket Local Businesses (Foundation Repair, Septic, Epoxy Flooring, Tree Removal, Pool Remodeling, Yacht Detailing, Stairlifts) টার্গেট করা হবে।
               </p>
             </div>
           </div>
@@ -352,7 +352,7 @@ export const JobsView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800">
           <div className="text-xs text-amber-400 font-medium">Local Business Paid Ads</div>
           <div className="text-2xl font-black text-amber-300 font-mono mt-1">{localAdsJobsCount}</div>
-          <div className="text-[11px] text-amber-500/80 mt-0.5">Clinics, HVAC, Contractors</div>
+          <div className="text-[11px] text-amber-500/80 mt-0.5">Foundation, Septic, Epoxy, Pools</div>
         </div>
       </div>
 
@@ -432,7 +432,7 @@ export const JobsView: React.FC = () => {
             </span>
           </div>
           <p className="text-[11px] text-amber-300/80 mt-1.5 leading-snug">
-            Google Ads & Meta Ads (Strictly Dental, Roofing, HVAC, Clinics, Law)
+            Google Ads & Meta Ads (Blue-Ocean Local: Foundation, Septic, Epoxy, Pools, Marine)
           </p>
         </button>
       </div>
@@ -856,7 +856,7 @@ export const JobsView: React.FC = () => {
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Meta CAPI Specialist or Google Ads (Dental Clinic)"
+                  placeholder="e.g. Meta CAPI Specialist or Google Ads (Foundation Repair)"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200 focus:outline-none focus:border-emerald-500"
                 />
               </div>
@@ -914,7 +914,7 @@ export const JobsView: React.FC = () => {
                     onChange={(e) => setNewBusinessType(e.target.value as any)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200 focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="local_business">🏪 Local Business (Clinics, Dental, HVAC, etc.)</option>
+                    <option value="local_business">🏪 Local Business (Foundation, Septic, Epoxy, Pools, etc.)</option>
                     <option value="agency">🏢 Marketing / Web Agency</option>
                     <option value="ecommerce">🛒 E-commerce Store</option>
                     <option value="saas">💻 SaaS / Tech Platform</option>
@@ -929,7 +929,7 @@ export const JobsView: React.FC = () => {
                     type="text"
                     value={newIndustry}
                     onChange={(e) => setNewIndustry(e.target.value)}
-                    placeholder="e.g. Dental Clinic, Roofing, Legal"
+                    placeholder="e.g. Foundation Repair, Septic, Epoxy Flooring"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-200 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
