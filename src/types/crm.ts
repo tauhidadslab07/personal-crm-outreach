@@ -210,8 +210,8 @@ export type JobPost = {
   ruleEligibilityNote: string;
   jobType: 'Contract' | 'Full-time' | 'Part-time' | 'Freelance';
   salaryOrRate?: string; // e.g. "$45 - $60 / hr", "$3,000 / mo"
-  applyUrl: string; // Direct application URL (LinkedIn, Indeed, Upwork, Career page)
-  source: 'LinkedIn' | 'Indeed' | 'Upwork' | 'ZipRecruiter' | 'Google Jobs' | 'Direct';
+  applyUrl: string; // Direct application URL (LinkedIn, Indeed, ZipRecruiter, Glassdoor, Career page)
+  source: 'LinkedIn' | 'Indeed' | 'ZipRecruiter' | 'Glassdoor' | 'Google Jobs' | 'Direct';
   postedDate: string; // YYYY-MM-DD
   postedTime?: string; // e.g. "08:30 AM"
   discoveredAt: string; // ISO string / 9 AM scan

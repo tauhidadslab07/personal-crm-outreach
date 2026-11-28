@@ -60,7 +60,7 @@ export const JobsView: React.FC = () => {
   const [newIndustry, setNewIndustry] = useState('');
   const [newRate, setNewRate] = useState('$50 - $70 / hr');
   const [newApplyUrl, setNewApplyUrl] = useState('');
-  const [newSource, setNewSource] = useState<'LinkedIn' | 'Indeed' | 'Upwork' | 'Direct'>('LinkedIn');
+  const [newSource, setNewSource] = useState<'LinkedIn' | 'Indeed' | 'ZipRecruiter' | 'Glassdoor' | 'Direct'>('LinkedIn');
   const [newDescription, setNewDescription] = useState('');
   const [newSkills, setNewSkills] = useState('Meta CAPI, GTM, GA4');
 
@@ -967,8 +967,9 @@ export const JobsView: React.FC = () => {
                   >
                     <option value="LinkedIn">LinkedIn</option>
                     <option value="Indeed">Indeed</option>
-                    <option value="Upwork">Upwork</option>
-                    <option value="Direct">Direct / Career Page</option>
+                    <option value="ZipRecruiter">ZipRecruiter</option>
+                    <option value="Glassdoor">Glassdoor</option>
+                    <option value="Direct">Direct / Company Career Page</option>
                   </select>
                 </div>
               </div>
