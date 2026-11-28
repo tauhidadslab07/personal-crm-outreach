@@ -62,6 +62,7 @@ import {
   Trash2,
   Edit3,
   RefreshCw,
+  Briefcase,
 } from 'lucide-react';
 import { buildGoogleCalendarUrl, downloadICSFile } from '@/lib/calendar';
 
@@ -110,6 +111,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const toggleSocialPostPublished = useCRMStore((s) => s.toggleSocialPostPublished);
   const deleteSocialPost = useCRMStore((s) => s.deleteSocialPost);
   const mergeSocialPosts = useCRMStore((s) => s.mergeSocialPosts);
+  const jobs = useCRMStore((s) => s.jobs) || [];
 
   const [activeBucket, setActiveBucket] = useState<'all' | 'engaged' | 'revival' | CadenceStageNumber>('all');
   const [warmthFilter, setWarmthFilter] = useState<'all' | 'hot' | 'warm' | 'cold'>('all');
@@ -706,6 +708,16 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
 
             <button
               type="button"
+              onClick={() => setActiveTab('jobs')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600/20 hover:bg-teal-600/30 border border-teal-500/40 text-teal-300 px-3.5 py-2 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              title="Open 9 AM Global Job Hunter Feed"
+            >
+              <Briefcase className="h-4 w-4" />
+              <span>Job Feed ({jobs.filter((j) => j.status === 'new').length} New)</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 setEditingSocialPost(undefined);
                 setIsSocialModalOpen(true);
@@ -718,8 +730,8 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
           </div>
         </div>
 
-        {/* 4 Execution Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4">
+        {/* 5 Execution Metric Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-4">
           {/* Card 1: WhatsApp Outreach */}
           <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-zinc-700 transition-colors">
             <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
@@ -822,6 +834,30 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
             </div>
             <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
               <span>{leads.filter((l) => l.killSwitchStatus === 'booked_meeting').length} Converted Deals</span>
+            </div>
+          </div>
+
+          {/* Card 5: 9 AM Job Opportunities */}
+          <div
+            onClick={() => setActiveTab('jobs')}
+            className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-teal-500/50 transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
+              <span className="font-semibold flex items-center gap-1.5 group-hover:text-teal-300 transition-colors">
+                <Briefcase className="h-3.5 w-3.5 text-teal-400" /> 9 AM Job Feed
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-teal-500/10 text-teal-300 border border-teal-500/20">
+                {jobs.filter((j) => j.status === 'new').length} Ready
+              </span>
+            </div>
+            <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight group-hover:text-teal-200 transition-colors">
+              {jobs.filter((j) => j.status === 'new').length}
+              <span className="text-xs font-normal text-zinc-500 ml-1.5">fresh jobs</span>
+            </div>
+            <div className="text-[11px] text-teal-400/90 mt-1 flex items-center gap-1">
+              <span>Tracking & Local Ads</span>
+              <span className="text-zinc-600">•</span>
+              <span className="underline group-hover:text-teal-200">Open Jobs (J) →</span>
             </div>
           </div>
         </div>

@@ -1,7 +1,10 @@
-import { Lead, CadenceStage, Meeting, Project, Task, CadenceTemplate, Niche, SenderProfile, SocialPost } from '@/types/crm';
+import { Lead, CadenceStage, Meeting, Project, Task, CadenceTemplate, Niche, SenderProfile, SocialPost, JobPost } from '@/types/crm';
 import { DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
 import { getTodayISO, addDays } from './date-utils';
+import { DEFAULT_JOB_POSTS } from './seed-jobs';
+
+export { DEFAULT_JOB_POSTS };
 
 export const DEFAULT_SOCIAL_POSTS: SocialPost[] = [
   {
@@ -99,6 +102,7 @@ export function getInitialSeedData(): {
   niches: Niche[];
   senderProfiles: SenderProfile[];
   socialPosts: SocialPost[];
+  jobs: JobPost[];
 } {
   return {
     leads: DEFAULT_BD_LEADS,
@@ -110,5 +114,6 @@ export function getInitialSeedData(): {
     niches: DEFAULT_NICHES,
     senderProfiles: DEFAULT_SENDER_PROFILES,
     socialPosts: DEFAULT_SOCIAL_POSTS,
+    jobs: DEFAULT_JOB_POSTS,
   };
 }

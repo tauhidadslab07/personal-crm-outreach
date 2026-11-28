@@ -174,7 +174,54 @@ export type UserAccount = {
   lastLogin?: string;
 };
 
-export type CRMTab = 'today' | 'leads' | 'tasks' | 'niches' | 'templates' | 'meetings' | 'projects' | 'analytics' | 'users';
+export type CRMTab = 'today' | 'leads' | 'jobs' | 'tasks' | 'niches' | 'templates' | 'meetings' | 'projects' | 'analytics' | 'users';
+
+export type JobCategory =
+  | 'server_side_tracking' // Server-side Tracking, Meta CAPI, GA4 Server Container, Stape
+  | 'gtm_pixel'            // Google Tag Manager, Meta Pixel, Web Tracking
+  | 'google_ads'           // Google Search, Local Services Ads (LSA), PMax
+  | 'facebook_ads'         // Meta Ads, Instagram Ads, Local Lead Gen
+  | 'paid_media';          // Paid Media Specialist, Multi-channel PPC
+
+export type JobTargetCountry = 'USA' | 'Canada' | 'Australia' | 'Ireland' | 'UK' | 'Remote';
+
+export type JobBusinessType =
+  | 'local_business' // Clinics, Dental, Home Services, HVAC, Plumbing, Roofing, Salons, Real Estate, Legal, Restaurants
+  | 'agency'
+  | 'ecommerce'
+  | 'saas'
+  | 'enterprise'
+  | 'other';
+
+export type JobStatus = 'new' | 'applied' | 'interviewing' | 'saved' | 'archived';
+
+export type JobPost = {
+  id: string;
+  title: string;
+  company: string;
+  country: JobTargetCountry;
+  countryFlag: string; // 🇺🇸, 🇨🇦, 🇦🇺, 🇮🇪, 🇬🇧
+  location: string; // e.g. "Dallas, TX (Remote)", "Toronto, ON", "Sydney, NSW"
+  category: JobCategory;
+  businessType: JobBusinessType;
+  businessIndustry?: string; // e.g. "Dental Clinic", "Roofing Contractor", "E-commerce Agency", "SaaS"
+  isLocalBusiness: boolean;
+  isEligibleByRule: boolean; // Tracking = ANY industry; Paid Media = ONLY Local Business
+  ruleEligibilityNote: string;
+  jobType: 'Contract' | 'Full-time' | 'Part-time' | 'Freelance';
+  salaryOrRate?: string; // e.g. "$45 - $60 / hr", "$3,000 / mo"
+  applyUrl: string; // Direct application URL (LinkedIn, Indeed, Upwork, Career page)
+  source: 'LinkedIn' | 'Indeed' | 'Upwork' | 'ZipRecruiter' | 'Google Jobs' | 'Direct';
+  postedDate: string; // YYYY-MM-DD
+  postedTime?: string; // e.g. "08:30 AM"
+  discoveredAt: string; // ISO string / 9 AM scan
+  description: string;
+  requiredSkills: string[];
+  status: JobStatus;
+  appliedAt?: string;
+  notes?: string;
+  proposalPitch?: string; // Ready-to-copy customized cover letter pitch
+};
 
 export type SenderProfile = {
   id: string;

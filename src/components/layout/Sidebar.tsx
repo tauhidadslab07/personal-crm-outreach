@@ -17,6 +17,7 @@ import {
   Database,
   CheckSquare,
   MessageSquareText,
+  Briefcase,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 
@@ -35,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
   const projects = useCRMStore((s) => s.projects);
   const niches = useCRMStore((s) => s.niches);
   const tasks = useCRMStore((s) => s.tasks);
+  const jobs = useCRMStore((s) => s.jobs) || [];
   const currentUser = useAuthStore((s) => s.currentUser);
 
   const today = getTodayISO();
@@ -63,6 +65,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
     (t) => !t.isCompleted && (t.dueDate === today || isOverdue(t.dueDate))
   ).length;
 
+  const newJobsCount = jobs.filter((j) => j.status === 'new').length;
+
   const navItems = [
     {
       id: 'today',
@@ -79,6 +83,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
       icon: Users,
       badge: leads.length,
       badgeColor: 'bg-zinc-800 text-zinc-400',
+    },
+    {
+      id: 'jobs',
+      label: 'Job Feed (9 AM)',
+      shortcut: 'J',
+      icon: Briefcase,
+      badge: newJobsCount > 0 ? newJobsCount : undefined,
+      badgeColor: 'bg-teal-500/20 text-teal-300 border border-teal-500/30',
     },
     {
       id: 'tasks',

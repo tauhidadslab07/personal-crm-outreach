@@ -16,8 +16,10 @@ import {
   StageViewStatus,
   SenderProfile,
   SocialPost,
+  JobPost,
 } from '@/types/crm';
-import { getInitialSeedData, DEFAULT_NICHES, DEFAULT_SENDER_PROFILES, DEFAULT_SOCIAL_POSTS } from './seed-data';
+import { getInitialSeedData, DEFAULT_NICHES, DEFAULT_SENDER_PROFILES, DEFAULT_SOCIAL_POSTS, DEFAULT_JOB_POSTS } from './seed-data';
+import { evaluateJobRule, generateCustomProposalPitch } from './seed-jobs';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
 import { addDays, CADENCE_INTERVAL_DAYS, getTodayISO, STAGE_TITLES } from './date-utils';
 import { buildWhatsAppUrl, getPrefilledMessageForStage, WIN_BACK_TEMPLATES, interpolateTemplate, DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
@@ -35,6 +37,7 @@ interface CRMState {
   niches: Niche[];
   senderProfiles: SenderProfile[];
   socialPosts: SocialPost[];
+  jobs: JobPost[];
   activeSenderProfileId: string;
   activeTab: CRMTab;
   searchQuery: string;
@@ -138,6 +141,13 @@ interface CRMState {
   toggleSocialPostPublished: (id: string) => void;
   deleteSocialPost: (id: string) => void;
   mergeSocialPosts: (newPosts: SocialPost[]) => void;
+
+  // Global 9 AM Job Opportunities Actions
+  addJob: (jobInput: Partial<JobPost>) => JobPost;
+  updateJob: (id: string, updates: Partial<JobPost>) => void;
+  markJobApplied: (id: string, notes?: string) => void;
+  deleteJob: (id: string) => void;
+  refreshJobs: () => void;
 }
 
 export const useCRMStore = create<CRMState>()(
@@ -1223,6 +1233,101 @@ export const useCRMStore = create<CRMState>()(
           };
         });
       },
+
+      addJob: (jobInput) => {
+        const id = jobInput.id || `job-custom-${Date.now()}`;
+        const category = jobInput.category || 'server_side_tracking';
+        const businessType = jobInput.businessType || 'local_business';
+        const rule = evaluateJobRule(category, businessType, jobInput.businessIndustry);
+        const newJob: JobPost = {
+          id,
+          title: jobInput.title || 'Untitled Opportunity',
+          company: jobInput.company || 'Direct Hiring',
+          country: jobInput.country || 'USA',
+          countryFlag: jobInput.countryFlag || '🇺🇸',
+          location: jobInput.location || 'Remote',
+          category,
+          businessType,
+          businessIndustry: jobInput.businessIndustry,
+          isLocalBusiness: businessType === 'local_business',
+          isEligibleByRule: rule.eligible,
+          ruleEligibilityNote: rule.note,
+          jobType: jobInput.jobType || 'Contract',
+          salaryOrRate: jobInput.salaryOrRate || '$45 - $60 / hr',
+          applyUrl: jobInput.applyUrl || 'https://www.linkedin.com',
+          source: jobInput.source || 'Direct',
+          postedDate: jobInput.postedDate || getTodayISO(),
+          postedTime: jobInput.postedTime || '09:00 AM',
+          discoveredAt: new Date().toISOString(),
+          description: jobInput.description || '',
+          requiredSkills: jobInput.requiredSkills || ['Meta CAPI', 'GTM', 'Google Ads'],
+          status: 'new',
+          notes: jobInput.notes,
+          proposalPitch: jobInput.proposalPitch || '',
+        };
+        if (!newJob.proposalPitch) {
+          newJob.proposalPitch = generateCustomProposalPitch(newJob);
+        }
+        set((state) => ({
+          jobs: [newJob, ...(state.jobs || [])],
+        }));
+        return newJob;
+      },
+
+      updateJob: (id, updates) => {
+        set((state) => ({
+          jobs: (state.jobs || []).map((j) => (j.id === id ? { ...j, ...updates } : j)),
+        }));
+      },
+
+      markJobApplied: (id, notes) => {
+        const today = getTodayISO();
+        set((state) => ({
+          jobs: (state.jobs || []).map((j) =>
+            j.id === id
+              ? {
+                  ...j,
+                  status: 'applied',
+                  appliedAt: today,
+                  notes: notes !== undefined ? notes : j.notes,
+                }
+              : j
+          ),
+        }));
+      },
+
+      deleteJob: (id) => {
+        set((state) => ({
+          jobs: (state.jobs || []).filter((j) => j.id !== id),
+        }));
+      },
+
+      refreshJobs: () => {
+        const today = getTodayISO();
+        set((state) => {
+          const currentJobs = state.jobs || [];
+          const merged = [...currentJobs];
+          for (const fresh of DEFAULT_JOB_POSTS) {
+            const existingIdx = merged.findIndex((j) => j.id === fresh.id);
+            if (existingIdx >= 0) {
+              if (merged[existingIdx].status === 'new') {
+                merged[existingIdx] = {
+                  ...merged[existingIdx],
+                  postedDate: today,
+                  discoveredAt: `${today}T09:00:00Z`,
+                };
+              }
+            } else {
+              merged.unshift({
+                ...fresh,
+                postedDate: today,
+                discoveredAt: `${today}T09:00:00Z`,
+              });
+            }
+          }
+          return { jobs: merged };
+        });
+      },
     }),
     {
       name: 'personal-crm-storage-v2',
@@ -1235,6 +1340,7 @@ export const useCRMStore = create<CRMState>()(
         templates: state.templates,
         niches: state.niches,
         socialPosts: state.socialPosts,
+        jobs: state.jobs,
         dailyGoal: state.dailyGoal,
         streakDays: state.streakDays,
       }),
@@ -1264,6 +1370,11 @@ export const useCRMStore = create<CRMState>()(
             ? persistedState.socialPosts
             : DEFAULT_SOCIAL_POSTS;
 
+        const resolvedJobs: JobPost[] =
+          Array.isArray(persistedState?.jobs) && persistedState.jobs.length > 0
+            ? persistedState.jobs
+            : DEFAULT_JOB_POSTS;
+
         if (hasLegacyDummyData || persistedLeads.length === 0) {
           return {
             ...currentState,
@@ -1275,6 +1386,7 @@ export const useCRMStore = create<CRMState>()(
             templates: resolvedTemplates,
             niches: DEFAULT_NICHES,
             socialPosts: resolvedSocialPosts,
+            jobs: resolvedJobs,
           };
         }
 
@@ -1283,6 +1395,7 @@ export const useCRMStore = create<CRMState>()(
           ...persistedState,
           templates: resolvedTemplates,
           socialPosts: resolvedSocialPosts,
+          jobs: resolvedJobs,
           niches:
             Array.isArray(persistedState?.niches) && persistedState.niches.length > 0
               ? persistedState.niches
@@ -1315,6 +1428,7 @@ if (typeof window !== 'undefined') {
             niches: state.niches,
             senderProfiles: state.senderProfiles,
             socialPosts: state.socialPosts,
+            jobs: state.jobs,
             activeSenderProfileId: state.activeSenderProfileId,
             dailyGoal: state.dailyGoal,
             streakDays: state.streakDays,
