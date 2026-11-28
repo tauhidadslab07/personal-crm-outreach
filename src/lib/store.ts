@@ -1370,10 +1370,9 @@ export const useCRMStore = create<CRMState>()(
             ? persistedState.socialPosts
             : DEFAULT_SOCIAL_POSTS;
 
-        const resolvedJobs: JobPost[] =
-          Array.isArray(persistedState?.jobs) && persistedState.jobs.length > 0
-            ? persistedState.jobs
-            : DEFAULT_JOB_POSTS;
+        const persistedJobs: JobPost[] = Array.isArray(persistedState?.jobs) ? persistedState.jobs : [];
+        const hasAll20Jobs = persistedJobs.length >= 20 && persistedJobs.some((j) => j.id === 'job-loc-10');
+        const resolvedJobs: JobPost[] = hasAll20Jobs ? persistedJobs : DEFAULT_JOB_POSTS;
 
         if (hasLegacyDummyData || persistedLeads.length === 0) {
           return {

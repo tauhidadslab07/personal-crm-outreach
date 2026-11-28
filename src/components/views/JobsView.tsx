@@ -331,7 +331,7 @@ export const JobsView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800">
           <div className="text-xs text-zinc-400 font-medium">Total 9 AM Opportunities</div>
           <div className="text-2xl font-black text-zinc-100 font-mono mt-1">{totalJobsCount}</div>
-          <div className="text-[11px] text-zinc-500 mt-0.5">Across USA, CA, AU, IE</div>
+          <div className="text-[11px] text-zinc-500 mt-0.5">10 Tracking + 10 Local Ads</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800">
@@ -346,7 +346,7 @@ export const JobsView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800">
           <div className="text-xs text-teal-400 font-medium">Server-Side Tracking</div>
           <div className="text-2xl font-black text-teal-300 font-mono mt-1">{trackingJobsCount}</div>
-          <div className="text-[11px] text-teal-500/80 mt-0.5">Meta CAPI & GTM</div>
+          <div className="text-[11px] text-teal-500/80 mt-0.5">Meta CAPI & GTM (Global)</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800">
@@ -354,6 +354,87 @@ export const JobsView: React.FC = () => {
           <div className="text-2xl font-black text-amber-300 font-mono mt-1">{localAdsJobsCount}</div>
           <div className="text-[11px] text-amber-500/80 mt-0.5">Clinics, HVAC, Contractors</div>
         </div>
+      </div>
+
+      {/* 4. Dedicated Dual-Track Filter Switcher: 10 Tracking vs 10 Paid Media */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {/* Tab 1: All 20 Projects */}
+        <button
+          type="button"
+          onClick={() => {
+            setEligibilityFilter('all');
+            setSelectedCategory('all');
+          }}
+          className={`p-4 rounded-2xl border transition-all text-left cursor-pointer ${
+            eligibilityFilter === 'all'
+              ? 'border-zinc-500 bg-zinc-800 text-white shadow-xl ring-2 ring-zinc-500/40'
+              : 'border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/60 text-zinc-400'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
+              <span>🌐</span> All Projects
+            </span>
+            <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-full bg-zinc-950 text-zinc-200 border border-zinc-700">
+              {jobs.length} Jobs
+            </span>
+          </div>
+          <p className="text-[11px] text-zinc-400 mt-1.5 leading-snug">
+            সম্পূর্ণ ২০টি সুযোগ (১০টি ট্র্যাকিং + ১০টি লোকাল পেইড মিডিয়া)
+          </p>
+        </button>
+
+        {/* Tab 2: 10 Tracking Projects */}
+        <button
+          type="button"
+          onClick={() => {
+            setEligibilityFilter('tracking');
+            setSelectedCategory('all');
+          }}
+          className={`p-4 rounded-2xl border transition-all text-left cursor-pointer ${
+            eligibilityFilter === 'tracking'
+              ? 'border-teal-500 bg-gradient-to-r from-teal-950/80 via-emerald-950/50 to-zinc-900 text-teal-100 shadow-xl shadow-teal-950/50 ring-2 ring-teal-500/60'
+              : 'border-zinc-800 bg-zinc-900/50 hover:border-teal-500/40 text-zinc-400'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2 text-teal-300">
+              <span>🎯</span> 10 Tracking Projects
+            </span>
+            <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/40">
+              {trackingJobsCount} Jobs
+            </span>
+          </div>
+          <p className="text-[11px] text-teal-300/80 mt-1.5 leading-snug">
+            Meta CAPI, GA4 Server Containers, Stape, GTM (Shopify, SaaS, Agency)
+          </p>
+        </button>
+
+        {/* Tab 3: 10 Paid Media Projects */}
+        <button
+          type="button"
+          onClick={() => {
+            setEligibilityFilter('local_ads');
+            setSelectedCategory('all');
+          }}
+          className={`p-4 rounded-2xl border transition-all text-left cursor-pointer ${
+            eligibilityFilter === 'local_ads'
+              ? 'border-amber-500 bg-gradient-to-r from-amber-950/80 via-orange-950/50 to-zinc-900 text-amber-100 shadow-xl shadow-amber-950/50 ring-2 ring-amber-500/60'
+              : 'border-zinc-800 bg-zinc-900/50 hover:border-amber-500/40 text-zinc-400'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2 text-amber-300">
+              <span>🏪</span> 10 Paid Media Projects
+            </span>
+            <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              {localAdsJobsCount} Jobs
+            </span>
+          </div>
+          <p className="text-[11px] text-amber-300/80 mt-1.5 leading-snug">
+            Google Ads & Meta Ads (Strictly Dental, Roofing, HVAC, Clinics, Law)
+          </p>
+        </button>
       </div>
 
       {/* 4. Filter Toolbar */}
@@ -586,6 +667,19 @@ export const JobsView: React.FC = () => {
 
                     {/* Role & Rule Compliance Badges */}
                     <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                      {/* Track Indicator: Tracking vs Local Paid Media */}
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2 py-0.8 rounded-lg border ${
+                          job.category === 'server_side_tracking' || job.category === 'gtm_pixel'
+                            ? 'bg-teal-950/70 text-teal-300 border-teal-500/40'
+                            : 'bg-amber-950/70 text-amber-300 border-amber-500/40'
+                        }`}
+                      >
+                        {job.category === 'server_side_tracking' || job.category === 'gtm_pixel'
+                          ? '🎯 Tracking Project'
+                          : '🏪 Local Paid Media'}
+                      </span>
+
                       <span className={`text-[10px] font-bold px-2 py-0.8 rounded-lg border ${catBadge.bg}`}>
                         {catBadge.label}
                       </span>
