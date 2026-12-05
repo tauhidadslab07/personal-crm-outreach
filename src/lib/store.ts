@@ -21,6 +21,7 @@ import {
 import { getInitialSeedData, DEFAULT_NICHES, DEFAULT_SENDER_PROFILES, DEFAULT_SOCIAL_POSTS, DEFAULT_JOB_POSTS } from './seed-data';
 import { evaluateJobRule, generateCustomProposalPitch } from './seed-jobs';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
+import { DEFAULT_DUBAI_DETAILING_LEADS, DEFAULT_DUBAI_STAGES } from './dubai-leads-data';
 import { addDays, CADENCE_INTERVAL_DAYS, getTodayISO, STAGE_TITLES } from './date-utils';
 import { buildWhatsAppUrl, getPrefilledMessageForStage, WIN_BACK_TEMPLATES, interpolateTemplate, DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
 import { parsePhoneAndDetectCountry, sanitizePhoneForWhatsApp } from './phone';
@@ -1420,16 +1421,33 @@ export const useCRMStore = create<CRMState>()(
           };
         }
 
+        // Auto-inject any missing Dubai Auto Detailing leads & stages into existing user storage
+        const existingLeadIds = new Set(persistedLeads.map((l) => l.id));
+        const missingDubaiLeads = DEFAULT_DUBAI_DETAILING_LEADS.filter((l) => !existingLeadIds.has(l.id));
+        const mergedLeads = missingDubaiLeads.length > 0 ? [...missingDubaiLeads, ...persistedLeads] : persistedLeads;
+
+        const persistedStages: CadenceStage[] = Array.isArray(persistedState?.stages) ? persistedState.stages : [];
+        const existingStageIds = new Set(persistedStages.map((s) => s.id));
+        const missingDubaiStages = DEFAULT_DUBAI_STAGES.filter((s) => !existingStageIds.has(s.id));
+        const mergedStages = missingDubaiStages.length > 0 ? [...missingDubaiStages, ...persistedStages] : persistedStages;
+
+        const persistedNiches: Niche[] =
+          Array.isArray(persistedState?.niches) && persistedState.niches.length > 0
+            ? persistedState.niches
+            : currentState.niches;
+        const existingNicheIds = new Set(persistedNiches.map((n) => n.id));
+        const missingNiches = DEFAULT_NICHES.filter((n) => !existingNicheIds.has(n.id));
+        const mergedNiches = missingNiches.length > 0 ? [...persistedNiches, ...missingNiches] : persistedNiches;
+
         return {
           ...currentState,
           ...persistedState,
+          leads: mergedLeads,
+          stages: mergedStages,
           templates: resolvedTemplates,
           socialPosts: resolvedSocialPosts,
           jobs: resolvedJobs,
-          niches:
-            Array.isArray(persistedState?.niches) && persistedState.niches.length > 0
-              ? persistedState.niches
-              : currentState.niches,
+          niches: mergedNiches,
         };
       },
     }

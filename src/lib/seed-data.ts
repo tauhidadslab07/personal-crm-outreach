@@ -1,6 +1,7 @@
 import { Lead, CadenceStage, Meeting, Project, Task, CadenceTemplate, Niche, SenderProfile, SocialPost, JobPost } from '@/types/crm';
 import { DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
+import { DEFAULT_DUBAI_DETAILING_LEADS, DEFAULT_DUBAI_STAGES } from './dubai-leads-data';
 import { getTodayISO, addDays } from './date-utils';
 import { DEFAULT_JOB_POSTS } from './seed-jobs';
 
@@ -90,6 +91,14 @@ export const DEFAULT_NICHES: Niche[] = [
     icon: 'Building2',
     targetAudience: 'Agency Owners, Technical Directors, Managing Partners',
   },
+  {
+    id: 'niche-auto-detailing-dubai',
+    name: 'Auto Detailing & Car Coating Studios',
+    description: 'High-ticket PPF, ceramic coating, and luxury auto detailing studios in Dubai / UAE',
+    color: 'amber',
+    icon: 'Car',
+    targetAudience: 'Detailing Studio Owners, General Managers, Marketing Heads',
+  },
 ];
 
 export function getInitialSeedData(): {
@@ -105,8 +114,8 @@ export function getInitialSeedData(): {
   jobs: JobPost[];
 } {
   return {
-    leads: DEFAULT_BD_LEADS,
-    stages: DEFAULT_BD_STAGES,
+    leads: [...DEFAULT_DUBAI_DETAILING_LEADS, ...DEFAULT_BD_LEADS],
+    stages: [...DEFAULT_DUBAI_STAGES, ...DEFAULT_BD_STAGES],
     meetings: [],
     projects: [],
     tasks: [],
