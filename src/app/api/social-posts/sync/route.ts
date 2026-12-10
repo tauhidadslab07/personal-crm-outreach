@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { SocialPost } from '@/types/crm';
 
 const GITHUB_API_STATE_URL =
@@ -21,7 +21,32 @@ function formatSlotLabel(slot?: string): string {
   }
 }
 
-async function fetchPublishedState(): Promise<{ data: any; source: string }> {
+interface PublishedHistoryItem {
+  day: number;
+  slot?: string;
+  date?: string;
+  item?: string;
+  reddit_source?: string;
+  facebook_post_id?: string;
+  linkedin_post_id?: string;
+  status?: string;
+  error?: string;
+}
+
+interface PublishedStateData {
+  paused?: boolean;
+  current_day?: number;
+  history?: PublishedHistoryItem[];
+}
+
+interface TopicItem {
+  day: number;
+  item?: string;
+  headline?: string;
+  date?: string;
+}
+
+async function fetchPublishedState(): Promise<{ data: PublishedStateData; source: string }> {
   // 1. Try zero-cache GitHub Contents API first
   try {
     const apiRes = await fetch(GITHUB_API_STATE_URL, {
@@ -46,12 +71,13 @@ async function fetchPublishedState(): Promise<{ data: any; source: string }> {
   return { data: await rawRes.json(), source: 'github_raw' };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    void req.nextUrl.searchParams;
     const { data: publishedData, source: fetchSource } = await fetchPublishedState();
 
     // Fetch legacy topics list as optional fallback for older entries without reddit_source
-    const topicsMap = new Map<number, any>();
+    const topicsMap = new Map<number, TopicItem>();
     try {
       const topicsRes = await fetch(GITHUB_RAW_TOPICS_URL, { cache: 'no-store' });
       if (topicsRes.ok) {
@@ -69,7 +95,7 @@ export async function GET() {
     const posts: SocialPost[] = [];
     const history = Array.isArray(publishedData.history) ? publishedData.history : [];
 
-    history.forEach((item: any, idx: number) => {
+    history.forEach((item: PublishedHistoryItem, idx: number) => {
       const topic = topicsMap.get(item.day);
       const slotLabel = formatSlotLabel(item.slot);
       const slotKey = item.slot || `idx-${idx}`;
@@ -181,9 +207,10 @@ export async function GET() {
         headers: { 'Access-Control-Allow-Origin': '*' },
       }
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Internal server error during sync';
     return NextResponse.json(
-      { success: false, error: err.message || 'Internal server error during sync' },
+      { success: false, error: message },
       { status: 500 }
     );
   }
