@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const GEMINI_MODELS = [
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-pro',
+];
 
 type AgentMode = 'personalize_outreach' | 'objection_reply' | 'job_proposal' | 'agent_chat';
 
@@ -129,44 +132,55 @@ export async function POST(req: NextRequest) {
     const payload = body.payload || {};
     const prompt = buildPrompt(mode, payload);
 
-    const geminiRes = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 1024,
+    let lastError = 'Gemini API request failed';
+    for (const model of GEMINI_MODELS) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      const geminiRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
         },
-      }),
-    });
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 1024,
+          },
+        }),
+      });
 
-    const data = await geminiRes.json();
+      const data = await geminiRes.json();
 
-    if (!geminiRes.ok) {
-      const errMsg = data?.error?.message || `Gemini API error (${geminiRes.status})`;
-      return NextResponse.json({ success: false, error: errMsg }, { status: 400 });
+      if (!geminiRes.ok) {
+        lastError = data?.error?.message || `Gemini API error (${geminiRes.status})`;
+        // Retry next fallback model on transient 503 or 404 model unavailability
+        if (geminiRes.status === 503 || geminiRes.status === 404 || geminiRes.status === 429) {
+          continue;
+        }
+        return NextResponse.json({ success: false, error: lastError }, { status: 400 });
+      }
+
+      const text =
+        data?.candidates?.[0]?.content?.parts
+          ?.map((p: { text?: string }) => p.text || '')
+          .join('')
+          .trim() || '';
+
+      if (!text) {
+        lastError = 'Empty response from Gemini API';
+        continue;
+      }
+
+      return NextResponse.json({
+        success: true,
+        mode,
+        output: text,
+        model,
+      });
     }
 
-    const text =
-      data?.candidates?.[0]?.content?.parts
-        ?.map((p: { text?: string }) => p.text || '')
-        .join('')
-        .trim() || '';
-
-    if (!text) {
-      return NextResponse.json(
-        { success: false, error: 'Empty response from Gemini API' },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      mode,
-      output: text,
-      model: 'gemini-2.5-flash',
-    });
+    return NextResponse.json({ success: false, error: lastError }, { status: 503 });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal AI Agent error';
     return NextResponse.json({ success: false, error: message }, { status: 500 });

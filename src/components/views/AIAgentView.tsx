@@ -173,7 +173,7 @@ export const AIAgentView: React.FC = () => {
                     : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                 }`}
               >
-                {isKeyReady ? '🟢 Gemini 2.5 Flash Active' : '🟡 Connect Gemini Key'}
+                {isKeyReady ? '🟢 Gemini AI Agent Active' : '🟡 Connect Gemini Key'}
               </span>
             </div>
             <p className="text-xs text-zinc-400 mt-1">
