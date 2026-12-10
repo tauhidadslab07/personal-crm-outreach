@@ -21,7 +21,6 @@ import {
 import { getInitialSeedData, DEFAULT_NICHES, DEFAULT_SENDER_PROFILES, DEFAULT_SOCIAL_POSTS, DEFAULT_JOB_POSTS } from './seed-data';
 import { evaluateJobRule, generateCustomProposalPitch } from './seed-jobs';
 import { DEFAULT_BD_LEADS, DEFAULT_BD_STAGES } from './bd-leads-data';
-import { DEFAULT_DUBAI_DETAILING_LEADS, DEFAULT_DUBAI_STAGES } from './dubai-leads-data';
 import { addDays, CADENCE_INTERVAL_DAYS, getTodayISO, STAGE_TITLES } from './date-utils';
 import { buildWhatsAppUrl, getPrefilledMessageForStage, WIN_BACK_TEMPLATES, interpolateTemplate, DEFAULT_CADENCE_TEMPLATES } from './whatsapp';
 import { parsePhoneAndDetectCountry, sanitizePhoneForWhatsApp } from './phone';
@@ -144,6 +143,7 @@ interface CRMState {
   mergeSocialPosts: (newPosts: SocialPost[]) => void;
 
   // Global 9 AM Job Opportunities Actions
+  leadsPurgedV1?: boolean;
   jobsMode: 'live_jsearch' | 'template_fallback';
   addJob: (jobInput: Partial<JobPost>) => JobPost;
   updateJob: (id: string, updates: Partial<JobPost>) => void;
@@ -157,6 +157,7 @@ export const useCRMStore = create<CRMState>()(
   persist(
     (set, get) => ({
       ...getInitialSeedData(),
+      leadsPurgedV1: true,
       jobsMode: 'template_fallback',
       activeTab: 'today',
       searchQuery: '',
@@ -1375,18 +1376,11 @@ export const useCRMStore = create<CRMState>()(
         jobs: state.jobs,
         dailyGoal: state.dailyGoal,
         streakDays: state.streakDays,
+        leadsPurgedV1: state.leadsPurgedV1,
       }),
       merge: (persistedState: any, currentState: CRMState) => {
         const persistedLeads: Lead[] = Array.isArray(persistedState?.leads) ? persistedState.leads : [];
-        const hasLegacyDummyData = persistedLeads.some(
-          (l) =>
-            l.id === 'lead-1' ||
-            l.id === 'lead-9' ||
-            l.name === 'Kenji Sato' ||
-            l.name === 'Chloe Dubois' ||
-            l.name === 'Sarah Jenkins' ||
-            l.name === 'Elena Rostova'
-        );
+        const needsLeadPurge = persistedState?.leadsPurgedV1 !== true;
 
         const persistedTemplates: CadenceTemplate[] = Array.isArray(persistedState?.templates)
           ? persistedState.templates
@@ -1411,11 +1405,13 @@ export const useCRMStore = create<CRMState>()(
         const resolvedJobs: JobPost[] =
           hasAll20Jobs && !hasUpwork && hasBlueOceanLocal ? persistedJobs : DEFAULT_JOB_POSTS;
 
-        if (hasLegacyDummyData || persistedLeads.length === 0) {
+        if (needsLeadPurge) {
           return {
             ...currentState,
-            leads: currentState.leads,
-            stages: currentState.stages,
+            ...persistedState,
+            leads: [],
+            stages: [],
+            leadsPurgedV1: true,
             meetings: persistedState?.meetings || [],
             projects: persistedState?.projects || [],
             tasks: persistedState?.tasks || [],
@@ -1426,15 +1422,7 @@ export const useCRMStore = create<CRMState>()(
           };
         }
 
-        // Auto-inject any missing Dubai Auto Detailing leads & stages into existing user storage
-        const existingLeadIds = new Set(persistedLeads.map((l) => l.id));
-        const missingDubaiLeads = DEFAULT_DUBAI_DETAILING_LEADS.filter((l) => !existingLeadIds.has(l.id));
-        const mergedLeads = missingDubaiLeads.length > 0 ? [...missingDubaiLeads, ...persistedLeads] : persistedLeads;
-
         const persistedStages: CadenceStage[] = Array.isArray(persistedState?.stages) ? persistedState.stages : [];
-        const existingStageIds = new Set(persistedStages.map((s) => s.id));
-        const missingDubaiStages = DEFAULT_DUBAI_STAGES.filter((s) => !existingStageIds.has(s.id));
-        const mergedStages = missingDubaiStages.length > 0 ? [...missingDubaiStages, ...persistedStages] : persistedStages;
 
         const persistedNiches: Niche[] =
           Array.isArray(persistedState?.niches) && persistedState.niches.length > 0
@@ -1447,8 +1435,9 @@ export const useCRMStore = create<CRMState>()(
         return {
           ...currentState,
           ...persistedState,
-          leads: mergedLeads,
-          stages: mergedStages,
+          leads: persistedLeads,
+          stages: persistedStages,
+          leadsPurgedV1: true,
           templates: resolvedTemplates,
           socialPosts: resolvedSocialPosts,
           jobs: resolvedJobs,
