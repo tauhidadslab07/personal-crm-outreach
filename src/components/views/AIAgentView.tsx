@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useCRMStore } from '@/lib/store';
+import { getTodayISO } from '@/lib/date-utils';
 import {
   Bot,
   Sparkles,
@@ -14,6 +15,7 @@ import {
   ShieldAlert,
   ExternalLink,
   RefreshCw,
+  Share2,
 } from 'lucide-react';
 
 const GEMINI_KEY_STORAGE = 'nexus_gemini_api_key';
@@ -24,6 +26,8 @@ export const AIAgentView: React.FC = () => {
   const leads = useCRMStore((s) => s.leads) || [];
   const jobs = useCRMStore((s) => s.jobs) || [];
   const socialPosts = useCRMStore((s) => s.socialPosts) || [];
+  const mergeSocialPosts = useCRMStore((s) => s.mergeSocialPosts);
+  const [isSyncingSocial, setIsSyncingSocial] = useState(false);
 
   const [geminiKey, setGeminiKey] = useState(() =>
     typeof window !== 'undefined' ? localStorage.getItem(GEMINI_KEY_STORAGE) || '' : ''
@@ -62,7 +66,76 @@ export const AIAgentView: React.FC = () => {
         if (d?.configured) setHasServerKey(true);
       })
       .catch(() => {});
-  }, []);
+
+    fetch('/api/social-posts/sync')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && Array.isArray(d.posts) && d.posts.length > 0) {
+          mergeSocialPosts(d.posts);
+        }
+      })
+      .catch(() => {});
+  }, [mergeSocialPosts]);
+
+  const handleRefreshSocialReport = async () => {
+    setIsSyncingSocial(true);
+    try {
+      const res = await fetch('/api/social-posts/sync');
+      const d = await res.json();
+      if (d?.success && Array.isArray(d.posts) && d.posts.length > 0) {
+        mergeSocialPosts(d.posts);
+      }
+    } catch {
+      // ignore transient network errors
+    } finally {
+      setIsSyncingSocial(false);
+    }
+  };
+
+  const todayISO = getTodayISO();
+  const todaysSocialPosts = socialPosts.filter((p) => p.scheduledDate === todayISO);
+  const publishedToday = todaysSocialPosts.filter((p) => p.status === 'published');
+  const recentSyncedPosts = [...socialPosts]
+    .sort((a, b) => (b.scheduledDate || '').localeCompare(a.scheduledDate || ''))
+    .slice(0, 6);
+
+  const slotStatuses = [
+    {
+      label: 'Facebook Ads',
+      done: publishedToday.some(
+        (p) => p.id.includes('facebook_ads') || p.title.toLowerCase().includes('facebook ads')
+      ),
+    },
+    {
+      label: 'Google Ads',
+      done: publishedToday.some(
+        (p) => p.id.includes('google_ads') || p.title.toLowerCase().includes('google ads')
+      ),
+    },
+    {
+      label: 'Server-Side Tracking',
+      done: publishedToday.some(
+        (p) =>
+          p.id.includes('server_side') ||
+          p.title.toLowerCase().includes('server-side') ||
+          p.title.toLowerCase().includes('server side')
+      ),
+    },
+  ];
+
+  const handleAnalyzeSocialWithAI = () => {
+    const summaryLines = recentSyncedPosts
+      .map(
+        (p) =>
+          `- [${p.scheduledDate}] (${p.platform.toUpperCase()}) ${p.title} | Status: ${p.status} | URL: ${p.postUrl || 'N/A'}`
+      )
+      .join('\n');
+
+    runAgent('agent_chat', {
+      message: `আজকের (${todayISO}) এবং সাম্প্রতিক সোশ্যাল মিডিয়া অটো-পোস্ট রিপোর্ট বিশ্লেষণ করে বাংলায় একটি সংক্ষিপ্ত রিপোর্ট ও পরবর্তী করণীয় দাও:\n\nToday Published Count: ${publishedToday.length}\nSlot Checklist:\n${slotStatuses.map((s) => `- ${s.label}: ${s.done ? 'Published' : 'Pending'}`).join('\n')}\n\nRecent Posts:\n${summaryLines || 'No posts synced yet.'}`,
+      crmSummary: `Today: ${todayISO}, Published Today: ${publishedToday.length}, Total Synced Posts: ${socialPosts.length}`,
+    });
+  };
 
   const isKeyReady = hasServerKey || Boolean(geminiKey.trim());
 
@@ -232,6 +305,111 @@ export const AIAgentView: React.FC = () => {
           </form>
         </div>
       )}
+
+      {/* Live Social Media Automation Report inside AI Agent */}
+      <div className="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Share2 className="h-4 w-4 text-cyan-400" />
+            <h2 className="text-sm font-bold text-zinc-100">
+              Live Social Media Post Report ({todayISO})
+            </h2>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              {publishedToday.length} Live Today • {socialPosts.length} Total
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefreshSocialReport}
+              disabled={isSyncingSocial}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3 w-3 text-cyan-400 ${isSyncingSocial ? 'animate-spin' : ''}`} />
+              <span>{isSyncingSocial ? 'Syncing...' : 'Sync Report'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAnalyzeSocialWithAI}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
+            >
+              <Sparkles className="h-3 w-3" />
+              <span>AI Report Summary</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 3-Slot Bullet Checklist */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {slotStatuses.map((slot) => (
+            <div
+              key={slot.label}
+              className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between ${
+                slot.done
+                  ? 'bg-emerald-950/25 border-emerald-500/30 text-emerald-200'
+                  : 'bg-zinc-950/60 border-zinc-800 text-zinc-400'
+              }`}
+            >
+              <span className="flex items-center gap-1.5 font-semibold">
+                <span>•</span>
+                <span>{slot.label}</span>
+              </span>
+              {slot.done ? (
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+              ) : (
+                <span className="text-[10px] font-mono text-zinc-500">Pending</span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Recent Synced Posts List */}
+        {recentSyncedPosts.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+            {recentSyncedPosts.map((post) => (
+              <div
+                key={post.id}
+                className="px-3 py-2 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                        post.platform === 'facebook'
+                          ? 'bg-blue-500/15 text-blue-300'
+                          : 'bg-sky-500/15 text-sky-300'
+                      }`}
+                    >
+                      {post.platform}
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-500">{post.scheduledDate}</span>
+                    <span
+                      className={`text-[10px] font-mono ${
+                        post.status === 'published' ? 'text-emerald-400' : 'text-amber-400'
+                      }`}
+                    >
+                      {post.status === 'published' ? '● Live' : '● Draft/Failed'}
+                    </span>
+                  </div>
+                  <p className="text-zinc-200 font-medium truncate mt-0.5">{post.title}</p>
+                </div>
+                {post.postUrl && (
+                  <a
+                    href={post.postUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-cyan-300"
+                  >
+                    <span>View</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Mode Switcher */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
