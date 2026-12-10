@@ -34,6 +34,7 @@ export const AIAgentView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [output, setOutput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [keySavedToast, setKeySavedToast] = useState(false);
 
   // Mode 1: Outreach
   const [selectedLeadId, setSelectedLeadId] = useState('');
@@ -72,6 +73,8 @@ export const AIAgentView: React.FC = () => {
       localStorage.setItem(GEMINI_KEY_STORAGE, geminiKey.trim());
     }
     setError(null);
+    setKeySavedToast(true);
+    setTimeout(() => setKeySavedToast(false), 3000);
   };
 
   const runAgent = async (mode: SubMode, payload: Record<string, unknown>) => {
@@ -211,9 +214,20 @@ export const AIAgentView: React.FC = () => {
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold cursor-pointer transition"
+              className={`px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer transition inline-flex items-center justify-center gap-1.5 ${
+                keySavedToast
+                  ? 'bg-emerald-600 hover:bg-emerald-500'
+                  : 'bg-violet-600 hover:bg-violet-500'
+              }`}
             >
-              Save Key in Browser
+              {keySavedToast ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Key Saved!</span>
+                </>
+              ) : (
+                <span>Save Key in Browser</span>
+              )}
             </button>
           </form>
         </div>
