@@ -95,9 +95,6 @@ export const AIAgentView: React.FC = () => {
   const todayISO = getTodayISO();
   const todaysSocialPosts = socialPosts.filter((p) => p.scheduledDate === todayISO);
   const publishedToday = todaysSocialPosts.filter((p) => p.status === 'published');
-  const recentSyncedPosts = [...socialPosts]
-    .sort((a, b) => (b.scheduledDate || '').localeCompare(a.scheduledDate || ''))
-    .slice(0, 6);
 
   const slotStatuses = [
     {
@@ -124,16 +121,9 @@ export const AIAgentView: React.FC = () => {
   ];
 
   const handleAnalyzeSocialWithAI = () => {
-    const summaryLines = recentSyncedPosts
-      .map(
-        (p) =>
-          `- [${p.scheduledDate}] (${p.platform.toUpperCase()}) ${p.title} | Status: ${p.status} | URL: ${p.postUrl || 'N/A'}`
-      )
-      .join('\n');
-
     runAgent('agent_chat', {
-      message: `আজকের (${todayISO}) এবং সাম্প্রতিক সোশ্যাল মিডিয়া অটো-পোস্ট রিপোর্ট বিশ্লেষণ করে বাংলায় একটি সংক্ষিপ্ত রিপোর্ট ও পরবর্তী করণীয় দাও:\n\nToday Published Count: ${publishedToday.length}\nSlot Checklist:\n${slotStatuses.map((s) => `- ${s.label}: ${s.done ? 'Published' : 'Pending'}`).join('\n')}\n\nRecent Posts:\n${summaryLines || 'No posts synced yet.'}`,
-      crmSummary: `Today: ${todayISO}, Published Today: ${publishedToday.length}, Total Synced Posts: ${socialPosts.length}`,
+      message: `আজকে (${todayISO}) কোন কোন সোশ্যাল মিডিয়া পোস্ট হয়েছে আর কোনগুলো বাকি আছে, লিংক ছাড়া শুধু স্পষ্টভাবে জানাও:\n${slotStatuses.map((s) => `- ${s.label}: ${s.done ? 'পোস্ট হয়েছে (Published)' : 'এখনো হয়নি (Pending)'}`).join('\n')}\nমোট আজকের পাবলিশড পোস্ট: ${publishedToday.length}`,
+      crmSummary: `Today: ${todayISO}, Published Today: ${publishedToday.length}`,
     });
   };
 
@@ -356,59 +346,16 @@ export const AIAgentView: React.FC = () => {
                 <span>{slot.label}</span>
               </span>
               {slot.done ? (
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 shrink-0">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Posted</span>
+                </span>
               ) : (
                 <span className="text-[10px] font-mono text-zinc-500">Pending</span>
               )}
             </div>
           ))}
         </div>
-
-        {/* Recent Synced Posts List */}
-        {recentSyncedPosts.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
-            {recentSyncedPosts.map((post) => (
-              <div
-                key={post.id}
-                className="px-3 py-2 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded ${
-                        post.platform === 'facebook'
-                          ? 'bg-blue-500/15 text-blue-300'
-                          : 'bg-sky-500/15 text-sky-300'
-                      }`}
-                    >
-                      {post.platform}
-                    </span>
-                    <span className="text-[10px] font-mono text-zinc-500">{post.scheduledDate}</span>
-                    <span
-                      className={`text-[10px] font-mono ${
-                        post.status === 'published' ? 'text-emerald-400' : 'text-amber-400'
-                      }`}
-                    >
-                      {post.status === 'published' ? '● Live' : '● Draft/Failed'}
-                    </span>
-                  </div>
-                  <p className="text-zinc-200 font-medium truncate mt-0.5">{post.title}</p>
-                </div>
-                {post.postUrl && (
-                  <a
-                    href={post.postUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-cyan-300"
-                  >
-                    <span>View</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Mode Switcher */}
