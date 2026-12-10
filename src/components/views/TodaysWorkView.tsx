@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useCRMStore } from '@/lib/store';
+import { useCRMStore, pullEngagementFromDisk } from '@/lib/store';
 import { VelocityBar } from '../common/VelocityBar';
 import { PhoneBadge } from '../common/PhoneBadge';
 import { CountryBadge } from '../common/CountryBadge';
@@ -161,31 +161,58 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
     // Auto-sync social automation posts from GitHub on load
     handleSyncSocialAutomation(false);
 
-    // Auto-sync browser state to disk crm_database.json
-    try {
-      const s = useCRMStore.getState();
-      fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          system: 'Nexus CRM - WhatsApp Outreach Cadence Engine',
-          version: '2.0.0',
-          data: {
-            leads: s.leads,
-            stages: s.stages,
-            meetings: s.meetings,
-            projects: s.projects,
-            tasks: s.tasks,
-            templates: s.templates,
-            niches: s.niches,
-            senderProfiles: s.senderProfiles,
-            activeSenderProfileId: s.activeSenderProfileId,
-            dailyGoal: s.dailyGoal,
-            streakDays: s.streakDays,
-          },
-        }),
-      }).catch(() => {});
-    } catch {}
+    // Pull Seen/Replied updates from disk first, then sync browser state back to disk
+    let isCancelled = false;
+    const syncWithDisk = async () => {
+      const updated = await pullEngagementFromDisk();
+      if (!isCancelled && updated > 0) {
+        setToastMessage(`👀 Synced ${updated} WhatsApp Seen/Replied status update${updated > 1 ? 's' : ''}!`);
+        setTimeout(() => setToastMessage(null), 3500);
+      }
+      if (isCancelled) return;
+      try {
+        const s = useCRMStore.getState();
+        fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system: 'Nexus CRM - WhatsApp Outreach Cadence Engine',
+            version: '2.0.0',
+            data: {
+              leads: s.leads,
+              stages: s.stages,
+              meetings: s.meetings,
+              projects: s.projects,
+              tasks: s.tasks,
+              templates: s.templates,
+              niches: s.niches,
+              senderProfiles: s.senderProfiles,
+              socialPosts: s.socialPosts,
+              jobs: s.jobs,
+              activeSenderProfileId: s.activeSenderProfileId,
+              dailyGoal: s.dailyGoal,
+              streakDays: s.streakDays,
+            },
+          }),
+        }).catch(() => {});
+      } catch {}
+    };
+
+    syncWithDisk();
+
+    const handleFocus = () => {
+      pullEngagementFromDisk().then((updated) => {
+        if (!isCancelled && updated > 0) {
+          setToastMessage(`👀 Synced ${updated} WhatsApp Seen/Replied status update${updated > 1 ? 's' : ''}!`);
+          setTimeout(() => setToastMessage(null), 3500);
+        }
+      });
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      isCancelled = true;
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   const handleQuickBackup = () => {
@@ -758,26 +785,62 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
           </div>
 
           {/* Card 2: Social Media Posts */}
-          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-zinc-700 transition-colors">
-            <div className="flex items-center justify-between text-xs text-zinc-400 mb-1">
-              <span className="font-semibold flex items-center gap-1.5">
-                <Share2 className="h-3.5 w-3.5 text-blue-400" /> Social Media Posts
-              </span>
-              <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                publishedSocialOnDate.length > 0
-                  ? 'bg-blue-500/10 text-blue-300 border-blue-500/20'
-                  : 'bg-zinc-800 text-zinc-400 border-zinc-700'
-              }`}>
-                {publishedSocialOnDate.length > 0 ? `${publishedSocialOnDate.length} Live` : 'No posts yet'}
-              </span>
+          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-zinc-800 hover:border-zinc-700 transition-colors flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
+                <span className="font-semibold flex items-center gap-1.5">
+                  <Share2 className="h-3.5 w-3.5 text-blue-400" /> Social Media Posts
+                </span>
+                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                  publishedSocialOnDate.length > 0
+                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
+                    : 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                }`}>
+                  {publishedSocialOnDate.length > 0 ? `${publishedSocialOnDate.length} Live` : 'Pending'}
+                </span>
+              </div>
+
+              <ul className="space-y-1.5 text-xs">
+                {[
+                  {
+                    label: 'Facebook Ads',
+                    done: publishedSocialOnDate.some(
+                      (p) => p.id.includes('facebook_ads') || p.title.toLowerCase().includes('facebook ads')
+                    ),
+                  },
+                  {
+                    label: 'Google Ads',
+                    done: publishedSocialOnDate.some(
+                      (p) => p.id.includes('google_ads') || p.title.toLowerCase().includes('google ads')
+                    ),
+                  },
+                  {
+                    label: 'Server-Side Tracking',
+                    done: publishedSocialOnDate.some(
+                      (p) =>
+                        p.id.includes('server_side') ||
+                        p.title.toLowerCase().includes('server-side') ||
+                        p.title.toLowerCase().includes('server side')
+                    ),
+                  },
+                ].map((slot) => (
+                  <li key={slot.label} className="flex items-center justify-between gap-2">
+                    <span className={`flex items-center gap-1.5 ${slot.done ? 'text-zinc-100 font-semibold' : 'text-zinc-400'}`}>
+                      <span className={slot.done ? 'text-emerald-400' : 'text-zinc-600'}>•</span>
+                      <span>{slot.label}</span>
+                    </span>
+                    {slot.done ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    ) : (
+                      <span className="h-3.5 w-3.5 rounded-full border border-zinc-700 shrink-0" />
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="text-2xl font-black text-zinc-100 font-mono tracking-tight">
-              {publishedSocialOnDate.length}
-              <span className="text-xs font-normal text-zinc-500 ml-1.5">/ {reportSocialPosts.length} published</span>
-            </div>
-            <div className="text-[11px] text-zinc-400 mt-1 flex items-center gap-2">
-              <span>{scheduledSocialOnDate.length} Scheduled</span>
-              <span>•</span>
+
+            <div className="text-[11px] text-zinc-400 mt-2.5 pt-1.5 border-t border-zinc-800/70 flex items-center justify-between">
+              <span>{publishedSocialOnDate.length} published</span>
               <button
                 type="button"
                 onClick={() => {
