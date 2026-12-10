@@ -144,6 +144,7 @@ interface CRMState {
 
   // Global 9 AM Job Opportunities Actions
   leadsPurgedV1?: boolean;
+  nichesPurgedV1?: boolean;
   jobsMode: 'live_jsearch' | 'template_fallback';
   addJob: (jobInput: Partial<JobPost>) => JobPost;
   updateJob: (id: string, updates: Partial<JobPost>) => void;
@@ -158,6 +159,7 @@ export const useCRMStore = create<CRMState>()(
     (set, get) => ({
       ...getInitialSeedData(),
       leadsPurgedV1: true,
+      nichesPurgedV1: true,
       jobsMode: 'template_fallback',
       activeTab: 'today',
       searchQuery: '',
@@ -1377,10 +1379,12 @@ export const useCRMStore = create<CRMState>()(
         dailyGoal: state.dailyGoal,
         streakDays: state.streakDays,
         leadsPurgedV1: state.leadsPurgedV1,
+        nichesPurgedV1: state.nichesPurgedV1,
       }),
       merge: (persistedState: any, currentState: CRMState) => {
         const persistedLeads: Lead[] = Array.isArray(persistedState?.leads) ? persistedState.leads : [];
         const needsLeadPurge = persistedState?.leadsPurgedV1 !== true;
+        const needsNichePurge = persistedState?.nichesPurgedV1 !== true;
 
         const persistedTemplates: CadenceTemplate[] = Array.isArray(persistedState?.templates)
           ? persistedState.templates
@@ -1412,11 +1416,12 @@ export const useCRMStore = create<CRMState>()(
             leads: [],
             stages: [],
             leadsPurgedV1: true,
+            nichesPurgedV1: true,
             meetings: persistedState?.meetings || [],
             projects: persistedState?.projects || [],
             tasks: persistedState?.tasks || [],
             templates: resolvedTemplates,
-            niches: DEFAULT_NICHES,
+            niches: [],
             socialPosts: resolvedSocialPosts,
             jobs: resolvedJobs,
           };
@@ -1424,13 +1429,11 @@ export const useCRMStore = create<CRMState>()(
 
         const persistedStages: CadenceStage[] = Array.isArray(persistedState?.stages) ? persistedState.stages : [];
 
-        const persistedNiches: Niche[] =
-          Array.isArray(persistedState?.niches) && persistedState.niches.length > 0
+        const resolvedNiches: Niche[] = needsNichePurge
+          ? []
+          : Array.isArray(persistedState?.niches)
             ? persistedState.niches
-            : currentState.niches;
-        const existingNicheIds = new Set(persistedNiches.map((n) => n.id));
-        const missingNiches = DEFAULT_NICHES.filter((n) => !existingNicheIds.has(n.id));
-        const mergedNiches = missingNiches.length > 0 ? [...persistedNiches, ...missingNiches] : persistedNiches;
+            : [];
 
         return {
           ...currentState,
@@ -1438,10 +1441,11 @@ export const useCRMStore = create<CRMState>()(
           leads: persistedLeads,
           stages: persistedStages,
           leadsPurgedV1: true,
+          nichesPurgedV1: true,
           templates: resolvedTemplates,
           socialPosts: resolvedSocialPosts,
           jobs: resolvedJobs,
-          niches: mergedNiches,
+          niches: resolvedNiches,
         };
       },
     }

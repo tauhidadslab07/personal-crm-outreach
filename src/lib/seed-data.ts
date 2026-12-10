@@ -72,32 +72,7 @@ export const DEFAULT_SENDER_PROFILES: SenderProfile[] = [
   },
 ];
 
-export const DEFAULT_NICHES: Niche[] = [
-  {
-    id: 'niche-website-developer',
-    name: 'Website Developer',
-    description: 'Freelance & professional web developers, frontend engineers, fullstack programmers',
-    color: 'emerald',
-    icon: 'Code',
-    targetAudience: 'Freelance Developers, Frontend Engineers, Fullstack Web Devs',
-  },
-  {
-    id: 'niche-web-dev-agency',
-    name: 'Website Development Agency',
-    description: 'Web development studios, digital agency owners, boutique web design & build firms',
-    color: 'cyan',
-    icon: 'Building2',
-    targetAudience: 'Agency Owners, Technical Directors, Managing Partners',
-  },
-  {
-    id: 'niche-auto-detailing-dubai',
-    name: 'Auto Detailing & Car Coating Studios',
-    description: 'High-ticket PPF, ceramic coating, and luxury auto detailing studios in Dubai / UAE',
-    color: 'amber',
-    icon: 'Car',
-    targetAudience: 'Detailing Studio Owners, General Managers, Marketing Heads',
-  },
-];
+export const DEFAULT_NICHES: Niche[] = [];
 
 export function getInitialSeedData(): {
   leads: Lead[];
