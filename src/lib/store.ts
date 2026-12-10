@@ -1224,16 +1224,21 @@ export const useCRMStore = create<CRMState>()(
       mergeSocialPosts: (newPosts) => {
         set((state) => {
           const existing = state.socialPosts || [];
-          const existingMap = new Map(existing.map((p) => [p.id, p]));
+          const hasLiveSyncPosts = newPosts.some((p) => p.id.startsWith('sp-'));
+          // Preserve user-logged custom posts; replace old sp-* and initial seed placeholders when live sync arrives
+          const manualPosts = existing.filter(
+            (p) => !p.id.startsWith('sp-') && !(hasLiveSyncPosts && (p.id === 'post-1' || p.id === 'post-2' || p.id === 'post-3'))
+          );
+          const mergedMap = new Map(manualPosts.map((p) => [p.id, p]));
           for (const post of newPosts) {
-            const current = existingMap.get(post.id);
-            existingMap.set(post.id, {
-              ...current,
+            const prev = existing.find((e) => e.id === post.id);
+            mergedMap.set(post.id, {
+              ...prev,
               ...post,
             });
           }
           return {
-            socialPosts: Array.from(existingMap.values()),
+            socialPosts: Array.from(mergedMap.values()),
           };
         });
       },
@@ -1453,6 +1458,78 @@ export const useCRMStore = create<CRMState>()(
     }
   )
 );
+
+/**
+ * Pull engagement status (Seen / Replied / Cadence Paused) from local crm_database.json
+ * without overwriting newer leads or manual edits in the browser store.
+ */
+export async function pullEngagementFromDisk(): Promise<number> {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const res = await fetch('/api/sync', { cache: 'no-store' });
+    if (!res.ok) return 0;
+    const json = await res.json();
+    const diskData = json?.data?.data;
+    if (!diskData) return 0;
+
+    const diskLeads: Lead[] = Array.isArray(diskData.leads) ? diskData.leads : [];
+    const diskStages: CadenceStage[] = Array.isArray(diskData.stages) ? diskData.stages : [];
+
+    const diskLeadMap = new Map(diskLeads.map((l) => [l.id, l]));
+    const diskStageMap = new Map(diskStages.map((s) => [s.id, s]));
+
+    const state = useCRMStore.getState();
+    let updatedCount = 0;
+
+    const nextLeads = state.leads.map((lead) => {
+      const diskLead = diskLeadMap.get(lead.id);
+      if (!diskLead) return lead;
+
+      const shouldPause = Boolean(diskLead.isCadencePaused && !lead.isCadencePaused);
+      const shouldSetInterested = Boolean(
+        diskLead.responseStatus === 'interested' &&
+          (!lead.responseStatus || lead.responseStatus === 'none')
+      );
+
+      if (shouldPause || shouldSetInterested) {
+        updatedCount++;
+        return {
+          ...lead,
+          ...(shouldPause ? { isCadencePaused: true } : {}),
+          ...(shouldSetInterested ? { responseStatus: 'interested' as LeadResponseStatus } : {}),
+        };
+      }
+      return lead;
+    });
+
+    const nextStages = state.stages.map((stage) => {
+      const diskStage = diskStageMap.get(stage.id);
+      if (!diskStage) return stage;
+
+      const isHigherReplied = diskStage.viewStatus === 'replied' && stage.viewStatus !== 'replied';
+      const isHigherSeen =
+        diskStage.viewStatus === 'seen' &&
+        stage.viewStatus !== 'seen' &&
+        stage.viewStatus !== 'replied';
+
+      if (isHigherReplied || isHigherSeen) {
+        updatedCount++;
+        return {
+          ...stage,
+          viewStatus: diskStage.viewStatus,
+        };
+      }
+      return stage;
+    });
+
+    if (updatedCount > 0) {
+      useCRMStore.setState({ leads: nextLeads, stages: nextStages });
+    }
+    return updatedCount;
+  } catch {
+    return 0;
+  }
+}
 
 // Auto-sync Zustand state to local disk (crm_database.json) in real time
 if (typeof window !== 'undefined') {

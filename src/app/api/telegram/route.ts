@@ -70,10 +70,22 @@ export async function POST(req: NextRequest) {
     // Handle /status or "📱 Check Post Status"
     if (text === '/status' || text === '📱 Check Post Status') {
       try {
-        const pubRes = await fetch(
-          'https://raw.githubusercontent.com/tauhidadslab07/Social-Media-Automation/master/published_state.json',
-          { cache: 'no-store' }
+        let pubRes = await fetch(
+          'https://api.github.com/repos/tauhidadslab07/Social-Media-Automation/contents/published_state.json',
+          {
+            headers: {
+              Accept: 'application/vnd.github.raw+json',
+              'User-Agent': 'Nexus-CRM-Telegram',
+            },
+            cache: 'no-store',
+          }
         );
+        if (!pubRes.ok) {
+          pubRes = await fetch(
+            'https://raw.githubusercontent.com/tauhidadslab07/Social-Media-Automation/master/published_state.json',
+            { cache: 'no-store' }
+          );
+        }
         const pubData = await pubRes.json();
         const history = pubData.history || [];
         const latest = history[history.length - 1];

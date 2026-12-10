@@ -1,34 +1,65 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { SocialPost } from '@/types/crm';
+
+const GITHUB_API_STATE_URL =
+  'https://api.github.com/repos/tauhidadslab07/Social-Media-Automation/contents/published_state.json';
+const GITHUB_RAW_STATE_URL =
+  'https://raw.githubusercontent.com/tauhidadslab07/Social-Media-Automation/master/published_state.json';
+const GITHUB_RAW_TOPICS_URL =
+  'https://raw.githubusercontent.com/tauhidadslab07/Social-Media-Automation/master/topics_timeless_60days.json';
+
+function formatSlotLabel(slot?: string): string {
+  switch ((slot || '').toLowerCase()) {
+    case 'google_ads':
+      return 'Google Ads';
+    case 'facebook_ads':
+      return 'Facebook Ads';
+    case 'server_side':
+      return 'Server-Side';
+    default:
+      return slot ? slot.replace(/_/g, ' ') : '';
+  }
+}
+
+async function fetchPublishedState(): Promise<{ data: any; source: string }> {
+  // 1. Try zero-cache GitHub Contents API first
+  try {
+    const apiRes = await fetch(GITHUB_API_STATE_URL, {
+      headers: {
+        Accept: 'application/vnd.github.raw+json',
+        'User-Agent': 'Nexus-CRM-Sync',
+      },
+      cache: 'no-store',
+    });
+    if (apiRes.ok) {
+      return { data: await apiRes.json(), source: 'github_api_realtime' };
+    }
+  } catch (err) {
+    console.warn('GitHub API fetch failed, falling back to raw URL:', err);
+  }
+
+  // 2. Fallback to raw.githubusercontent.com
+  const rawRes = await fetch(GITHUB_RAW_STATE_URL, { cache: 'no-store' });
+  if (!rawRes.ok) {
+    throw new Error(`Failed to fetch from GitHub: ${rawRes.statusText}`);
+  }
+  return { data: await rawRes.json(), source: 'github_raw' };
+}
 
 export async function GET() {
   try {
-    // 1. Fetch published state from GitHub
-    const publishedRes = await fetch(
-      'https://raw.githubusercontent.com/tauhidadslab07/Social-Media-Automation/master/published_state.json',
-      { cache: 'no-store' }
-    );
+    const { data: publishedData, source: fetchSource } = await fetchPublishedState();
 
-    if (!publishedRes.ok) {
-      return NextResponse.json(
-        { success: false, error: `Failed to fetch from GitHub: ${publishedRes.statusText}` },
-        { status: 502 }
-      );
-    }
-
-    const publishedData = await publishedRes.json();
-
-    // 2. Fetch topics list for titles, headlines & concepts
-    let topicsMap = new Map<number, any>();
+    // Fetch legacy topics list as optional fallback for older entries without reddit_source
+    const topicsMap = new Map<number, any>();
     try {
-      const topicsRes = await fetch(
-        'https://raw.githubusercontent.com/tauhidadslab07/Social-Media-Automation/master/topics_timeless_60days.json',
-        { cache: 'no-store' }
-      );
+      const topicsRes = await fetch(GITHUB_RAW_TOPICS_URL, { cache: 'no-store' });
       if (topicsRes.ok) {
         const topicsList = await topicsRes.json();
-        for (const t of topicsList) {
-          topicsMap.set(t.day, t);
+        if (Array.isArray(topicsList)) {
+          for (const t of topicsList) {
+            topicsMap.set(t.day, t);
+          }
         }
       }
     } catch (e) {
@@ -38,25 +69,33 @@ export async function GET() {
     const posts: SocialPost[] = [];
     const history = Array.isArray(publishedData.history) ? publishedData.history : [];
 
-    for (const item of history) {
+    history.forEach((item: any, idx: number) => {
       const topic = topicsMap.get(item.day);
-      const headline = topic ? topic.headline : item.item;
-      const title = `Day ${item.day}: ${item.item}`;
+      const slotLabel = formatSlotLabel(item.slot);
+      const slotKey = item.slot || `idx-${idx}`;
+      const baseTitle = slotLabel
+        ? `[${slotLabel}] Day ${item.day}: ${item.item}`
+        : `Day ${item.day}: ${item.item}`;
+
+      const contentText = item.reddit_source
+        ? `Reddit Source: ${item.reddit_source}`
+        : topic?.headline || item.item;
+
       const isPublished = item.status === 'PUBLISHED';
       const isFailed = item.status === 'FAILED';
-      const date = item.date;
+      const date = item.date || new Date().toISOString().slice(0, 10);
 
       // Facebook Post
       if (item.facebook_post_id || isFailed || isPublished) {
         const fbUrl = item.facebook_post_id
-          ? `https://www.facebook.com/1325501797313655/posts/${item.facebook_post_id.replace('1325501797313655_', '')}`
+          ? `https://www.facebook.com/1325501797313655/posts/${String(item.facebook_post_id).replace('1325501797313655_', '')}`
           : undefined;
 
         posts.push({
-          id: `sp-fb-day-${item.day}`,
+          id: `sp-fb-day-${item.day}-${slotKey}`,
           platform: 'facebook',
-          title: `${title} (Facebook)`,
-          content: headline,
+          title: `${baseTitle} (Facebook)`,
+          content: contentText,
           postUrl: fbUrl,
           mediaType: 'image',
           status: isPublished ? 'published' : 'draft',
@@ -65,7 +104,7 @@ export async function GET() {
           publishedAt: isPublished ? `${date}T14:30:00Z` : undefined,
           notes: isFailed
             ? `❌ Failed: ${item.error || 'Publishing error'}`
-            : 'Auto-published via Social Media Automation',
+            : `Auto-published (${slotLabel || 'Automation'})`,
           createdAt: date,
         });
       }
@@ -77,10 +116,10 @@ export async function GET() {
           : undefined;
 
         posts.push({
-          id: `sp-li-day-${item.day}`,
+          id: `sp-li-day-${item.day}-${slotKey}`,
           platform: 'linkedin',
-          title: `${title} (LinkedIn)`,
-          content: headline,
+          title: `${baseTitle} (LinkedIn)`,
+          content: contentText,
           postUrl: liUrl,
           mediaType: 'image',
           status: isPublished ? 'published' : 'draft',
@@ -89,14 +128,14 @@ export async function GET() {
           publishedAt: isPublished ? `${date}T14:30:00Z` : undefined,
           notes: isFailed
             ? `❌ Failed: ${item.error || 'Publishing error'}`
-            : 'Auto-published via Social Media Automation',
+            : `Auto-published (${slotLabel || 'Automation'})`,
           createdAt: date,
         });
       }
-    }
+    });
 
-    // Add upcoming scheduled post for the next day
-    const currentDay = publishedData.current_day || 15;
+    // Add upcoming scheduled post for the next day if topic exists
+    const currentDay = publishedData.current_day || 23;
     const nextDayNum = currentDay + 1;
     const nextTopic = topicsMap.get(nextDayNum);
     if (nextTopic) {
@@ -110,7 +149,7 @@ export async function GET() {
         status: 'scheduled',
         scheduledDate: nextTopic.date || today,
         scheduledTime: '20:30',
-        notes: 'Upcoming scheduled post for Timeless 60-Day Campaign',
+        notes: 'Upcoming scheduled post',
         createdAt: today,
       });
 
@@ -123,18 +162,25 @@ export async function GET() {
         status: 'scheduled',
         scheduledDate: nextTopic.date || today,
         scheduledTime: '20:30',
-        notes: 'Upcoming scheduled post for Timeless 60-Day Campaign',
+        notes: 'Upcoming scheduled post',
         createdAt: today,
       });
     }
 
-    return NextResponse.json({
-      success: true,
-      currentDay,
-      count: posts.length,
-      posts,
-      syncedAt: new Date().toISOString(),
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        source: fetchSource,
+        paused: Boolean(publishedData.paused),
+        currentDay,
+        count: posts.length,
+        posts,
+        syncedAt: new Date().toISOString(),
+      },
+      {
+        headers: { 'Access-Control-Allow-Origin': '*' },
+      }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err.message || 'Internal server error during sync' },
