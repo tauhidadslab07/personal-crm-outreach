@@ -3,7 +3,7 @@
 import React from 'react';
 import { useCRMStore } from '@/lib/store';
 import { getTodayISO, isOverdue } from '@/lib/date-utils';
-import { Zap, Users, Calendar, FolderKanban, BarChart3, Layers, CheckSquare, Briefcase } from 'lucide-react';
+import { Zap, Users, Calendar, FolderKanban, BarChart3, Layers, CheckSquare, Briefcase, Bot } from 'lucide-react';
 
 export const BottomNav: React.FC = () => {
   const activeTab = useCRMStore((s) => s.activeTab);
@@ -53,6 +53,11 @@ export const BottomNav: React.FC = () => {
       label: 'Jobs (9 AM)',
       icon: Briefcase,
       badge: newJobsCount,
+    },
+    {
+      id: 'ai_agent',
+      label: 'AI Agent',
+      icon: Bot,
     },
     {
       id: 'tasks',

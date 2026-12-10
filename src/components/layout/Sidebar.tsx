@@ -18,6 +18,7 @@ import {
   CheckSquare,
   MessageSquareText,
   Briefcase,
+  Bot,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 
@@ -91,6 +92,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
       icon: Briefcase,
       badge: newJobsCount > 0 ? newJobsCount : undefined,
       badgeColor: 'bg-teal-500/20 text-teal-300 border border-teal-500/30',
+    },
+    {
+      id: 'ai_agent',
+      label: 'AI Agent',
+      shortcut: 'A',
+      icon: Bot,
+      badge: 'AI',
+      badgeColor: 'bg-violet-500/20 text-violet-300 border border-violet-500/30',
     },
     {
       id: 'tasks',

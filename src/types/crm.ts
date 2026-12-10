@@ -174,7 +174,7 @@ export type UserAccount = {
   lastLogin?: string;
 };
 
-export type CRMTab = 'today' | 'leads' | 'jobs' | 'tasks' | 'niches' | 'templates' | 'meetings' | 'projects' | 'analytics' | 'users';
+export type CRMTab = 'today' | 'leads' | 'jobs' | 'ai_agent' | 'tasks' | 'niches' | 'templates' | 'meetings' | 'projects' | 'analytics' | 'users';
 
 export type JobCategory =
   | 'server_side_tracking' // Server-side Tracking, Meta CAPI, GA4 Server Container, Stape
