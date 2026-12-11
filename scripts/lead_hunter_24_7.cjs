@@ -62,6 +62,65 @@ function getBDDateISO(date = new Date()) {
   return new Date(bdMs).toISOString().slice(0, 10);
 }
 
+function extractCleanDomain(rawUrl) {
+  if (!rawUrl) return '';
+  try {
+    const normalized = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : `https://${rawUrl.trim()}`;
+    return new URL(normalized).hostname.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+// ----------------------------------------------------------------------------
+// Google Ads Transparency Center Verifier (adstransparency.google.com)
+// ----------------------------------------------------------------------------
+async function checkGoogleAdsTransparency(page, lead, region = 'AE') {
+  const domain = extractCleanDomain(lead.website);
+  if (!domain) return { isActive: false, transparencyUrl: '' };
+
+  const transparencyUrl = `https://adstransparency.google.com/?region=${encodeURIComponent(region)}&domain=${encodeURIComponent(domain)}`;
+  try {
+    await page.goto(transparencyUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await sleep(3500);
+
+    const status = await page.evaluate(() => {
+      const bodyText = (document.body?.innerText || '').toLowerCase();
+      if (
+        bodyText.includes('no ads matched') ||
+        bodyText.includes('0 ads') ||
+        bodyText.includes("didn't match any ads")
+      ) {
+        return { isActive: false, reason: 'no_ads' };
+      }
+
+      const creatives = document.querySelectorAll(
+        'creative-preview, material-card, a[href*="/advertiser/"], [data-creative-id], .creative-container'
+      );
+      if (creatives.length > 0) {
+        return { isActive: true, count: creatives.length };
+      }
+
+      // Fallback check: look for "ads" count text like "12 ads" or "~20 ads"
+      const match = bodyText.match(/(\d+)\s+ads?\b/);
+      if (match && parseInt(match[1], 10) > 0) {
+        return { isActive: true, count: parseInt(match[1], 10) };
+      }
+
+      return { isActive: false, reason: 'empty' };
+    });
+
+    return {
+      isActive: Boolean(status.isActive),
+      adCount: status.count || 0,
+      transparencyUrl,
+    };
+  } catch (err) {
+    console.warn(`   ⚠️ Transparency check error for ${domain}: ${err.message}`);
+    return { isActive: false, transparencyUrl };
+  }
+}
+
 // ----------------------------------------------------------------------------
 // Telegram 9 AM Lead Hunter Notification
 // ----------------------------------------------------------------------------
@@ -554,45 +613,86 @@ async function runCycle(options) {
 
   const existingPhones = new Set(huntedStore.leads.map((l) => normalizePhoneDigits(l.phone)));
   const dailyLimit = customLimit || config.dailyCollectLimit || 10;
+  const requireAds = Boolean(config.requireGoogleAdsActive);
+  const adsRegion = config.adsTransparencyRegion || 'AE';
   const dateBD = getBDDateISO();
   const newlyCollectedLeads = [];
 
   // Step 1: Hunt new leads unless --sync-only or --dry-run
   if (!isSyncOnly && !isDryRun) {
     const targets = customQuery
-      ? [{ query: customQuery, niche: customNiche || 'Website Development Agency', maxLeadsPerRun: dailyLimit }]
+      ? [{ query: customQuery, niche: customNiche || 'Car Coating Service', maxLeadsPerRun: requireAds ? 30 : dailyLimit }]
       : config.targets || [];
 
-    for (const target of targets) {
-      if (newlyCollectedLeads.length >= dailyLimit) break;
+    // Open single browser for Google Ads Transparency verification if enabled
+    let adsBrowser = null;
+    let adsPage = null;
+    if (requireAds) {
+      console.log(`🔎 Google Ads Transparency verification ENABLED (Region: ${adsRegion})`);
+      adsBrowser = await chromium.launch({
+        headless,
+        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-blink-features=AutomationControlled'],
+      });
+      const adsCtx = await adsBrowser.newContext({ viewport: { width: 1280, height: 850 }, locale: 'en-US' });
+      adsPage = await adsCtx.newPage();
+    }
 
-      const sourceType = target.sourceType || 'google_maps';
-      const remaining = dailyLimit - newlyCollectedLeads.length;
-      const scopedTarget = { ...target, maxLeadsPerRun: Math.min(target.maxLeadsPerRun || dailyLimit, remaining) };
-
-      const found =
-        sourceType === 'yellowpages_uae'
-          ? await huntYellowPagesUaeLeads(scopedTarget, headless)
-          : await huntGoogleMapsLeads(scopedTarget, headless);
-
-      for (const lead of found) {
+    try {
+      for (const target of targets) {
         if (newlyCollectedLeads.length >= dailyLimit) break;
-        if (lead.website) {
-          await enrichLeadFromWebsite(lead);
+
+        const sourceType = target.sourceType || 'google_maps';
+        const remaining = dailyLimit - newlyCollectedLeads.length;
+        const scopedTarget = {
+          ...target,
+          maxLeadsPerRun: requireAds ? target.maxLeadsPerRun || 30 : Math.min(target.maxLeadsPerRun || dailyLimit, remaining),
+        };
+
+        const found =
+          sourceType === 'yellowpages_uae'
+            ? await huntYellowPagesUaeLeads(scopedTarget, headless)
+            : await huntGoogleMapsLeads(scopedTarget, headless);
+
+        for (const lead of found) {
+          if (newlyCollectedLeads.length >= dailyLimit) break;
+
+          const digits = normalizePhoneDigits(lead.phone);
+          if (!digits || digits.length < 8 || existingPhones.has(digits)) continue;
+
+          // Option A: Verify active Google Ads in Google Ads Transparency Center
+          if (requireAds && adsPage) {
+            if (!lead.website) {
+              console.log(`   ⏩ Skipped ${lead.name} (No website for Google Ads Transparency check)`);
+              continue;
+            }
+            const adsCheck = await checkGoogleAdsTransparency(adsPage, lead, adsRegion);
+            if (!adsCheck.isActive) {
+              console.log(`   ⏩ Skipped ${lead.name} (No active Google Ads found in ${adsRegion})`);
+              continue;
+            }
+            lead.googleAdsActive = true;
+            lead.notes = `${lead.notes ? lead.notes + ' | ' : ''}Google Ads: Active (${adsCheck.transparencyUrl})`;
+            console.log(`   🎯 QUALIFIED (Active Google Ads!): ${lead.name}`);
+          }
+
+          if (lead.website) {
+            await enrichLeadFromWebsite(lead);
+          }
+
+          lead.huntedDateBD = dateBD;
+          existingPhones.add(digits);
+          huntedStore.leads.push(lead);
+          newlyCollectedLeads.push(lead);
         }
-        const digits = normalizePhoneDigits(lead.phone);
-        if (!digits || digits.length < 8 || existingPhones.has(digits)) continue;
-        lead.huntedDateBD = dateBD;
-        existingPhones.add(digits);
-        huntedStore.leads.push(lead);
-        newlyCollectedLeads.push(lead);
       }
+    } finally {
+      if (adsBrowser) await adsBrowser.close();
     }
 
     huntedStore.totalHunted = huntedStore.leads.length;
     huntedStore.lastUpdatedAt = new Date().toISOString();
     writeJsonSafe(HUNTED_FILE, huntedStore);
-    console.log(`\n📥 Newly hunted & validated: ${newlyCollectedLeads.length}/${dailyLimit} lead(s).`);
+    console.log(`\n📥 Newly hunted & qualified: ${newlyCollectedLeads.length}/${dailyLimit} lead(s).`);
 
     outreachState.history.unshift({
       timestamp: new Date().toISOString(),
@@ -600,7 +700,7 @@ async function runCycle(options) {
       action: 'HUNT_CYCLE',
       count: newlyCollectedLeads.length,
       status: 'SUCCESS',
-      details: `Collected ${newlyCollectedLeads.length} validated lead(s) (target ${dailyLimit}/day)`,
+      details: `Collected ${newlyCollectedLeads.length} Google Ads-verified lead(s) (target ${dailyLimit}/day)`,
       leadNames: newlyCollectedLeads.map((l) => l.name),
     });
   }

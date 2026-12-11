@@ -4,27 +4,29 @@
   "githubBranch": "main",
   "dailyCollectLimit": 10,
   "reportTimeBD": "09:00",
+  "requireGoogleAdsActive": true,
+  "adsTransparencyRegion": "AE",
   "targets": [
     {
       "sourceType": "google_maps",
-      "query": "Website Development Agency in Dubai",
+      "query": "Car Ceramic Coating in Dubai",
       "city": "Dubai",
-      "niche": "Website Development Agency",
-      "maxLeadsPerRun": 10
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
     },
     {
       "sourceType": "google_maps",
-      "query": "Digital Marketing Agency in Dubai",
+      "query": "Car Coating Service in Dubai",
       "city": "Dubai",
-      "niche": "Website Development Agency",
-      "maxLeadsPerRun": 10
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
     },
     {
-      "sourceType": "yellowpages_uae",
-      "query": "Web Design Dubai",
+      "sourceType": "google_maps",
+      "query": "Car Detailing & PPF in Dubai",
       "city": "Dubai",
-      "niche": "Website Development Agency",
-      "maxLeadsPerRun": 10
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
     }
   ],
   "outreachSafety": {
