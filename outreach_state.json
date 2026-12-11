@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": null,
+  "lastRunAt": "2026-12-11T06:39:06.527Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,7 +10,44 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 0
+    "totalSyncedToCrm": 10
   },
-  "history": []
+  "history": [
+    {
+      "timestamp": "2026-12-11T06:39:06.527Z",
+      "date": "2026-12-11",
+      "action": "TELEGRAM_REPORT",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (10 leads)"
+    },
+    {
+      "timestamp": "2026-12-11T06:39:06.007Z",
+      "date": "2026-12-11",
+      "action": "WEBHOOK_SYNC",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 10 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-11T06:39:04.773Z",
+      "date": "2026-12-11",
+      "action": "HUNT_CYCLE",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Collected 10 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "System X Car Polish | Paint Protection Film (PPF) | Ceramic Coating | Wrapping | Painting in Dubai",
+        "Elite Shine Ras Al Khor",
+        "Paint Protection Solutions | Car Ceramic Coating Dubai",
+        "IPD.ae Car Detailing | Paint Protection Films | Ceramic Coating | Window tinting",
+        "Elite Shine Al Quoz - Car Detailing, Ceramic Coating, PPF & Wrapping",
+        "Kavaca & Ceramic Pro Auto Detailing Services LLC - Best PPF Film and Ceramic Coating in Dubai",
+        "Texas Pro Auto Detailing I XPEL PPF & TINT Certified",
+        "RMA PPF | Paint Protection Film | Ceramic Coating | New Car Protection Centre | Detailing | Window Tint",
+        "Feel Cool PPF | Paint Protection Film | Ceramic Coating | New Car Protection Centre | Detailing | Window Tint",
+        "Masterkraft - Premium Car Detailing Services Dubai I Graphene Paint Protection I Car Interior Deep Cleaning Al Quoz"
+      ]
+    }
+  ]
 }
