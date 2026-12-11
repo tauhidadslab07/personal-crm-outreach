@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+<!-- BEGIN:nexus-crm-agent-sop -->
+
+## Nexus CRM Autonomous Agent Instructions
+
+Read `CRM_AGENT_SOP.md` in the project root before executing outreach, lead/email collection, social media status checks, or system health reports. Run `npm run report` (`node scripts/system_status_report.cjs`) to inspect live Social Media Post status, Lead & Email counts, WhatsApp outreach metrics, and API/env health in one command.
+
+<!-- END:nexus-crm-agent-sop -->

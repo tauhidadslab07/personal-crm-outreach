@@ -13,7 +13,8 @@
     "hunter:test": "node scripts/lead_hunter_24_7.cjs --dry-run",
     "hunter:run": "node scripts/lead_hunter_24_7.cjs",
     "hunter:sync": "node scripts/lead_hunter_24_7.cjs --sync-only",
-    "hunter:daemon": "node scripts/lead_hunter_24_7.cjs --daemon"
+    "hunter:daemon": "node scripts/lead_hunter_24_7.cjs --daemon",
+    "report": "node scripts/system_status_report.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
