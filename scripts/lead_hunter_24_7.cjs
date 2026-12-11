@@ -25,6 +25,22 @@ const ROOT_DIR = path.join(__dirname, '..');
 const CONFIG_FILE = path.join(ROOT_DIR, 'hunter_config.json');
 const HUNTED_FILE = path.join(ROOT_DIR, 'hunted_leads.json');
 const STATE_FILE = path.join(ROOT_DIR, 'outreach_state.json');
+const ENV_LOCAL_FILE = path.join(ROOT_DIR, '.env.local');
+
+// Load .env.local if running locally
+if (fs.existsSync(ENV_LOCAL_FILE)) {
+  const lines = fs.readFileSync(ENV_LOCAL_FILE, 'utf-8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx > 0) {
+      const k = trimmed.slice(0, eqIdx).trim();
+      const v = trimmed.slice(eqIdx + 1).trim();
+      if (k && !process.env[k]) process.env[k] = v;
+    }
+  }
+}
 
 // ----------------------------------------------------------------------------
 // Helpers
@@ -417,6 +433,65 @@ async function enrichLeadFromWebsite(lead) {
 // ----------------------------------------------------------------------------
 // 1B. Google Maps Lead Hunter (Playwright)
 // ----------------------------------------------------------------------------
+async function huntSerperMapsLeads(target) {
+  const apiKey = process.env.SERPER_API_KEY?.trim();
+  if (!apiKey) return [];
+
+  const { query, niche, maxLeadsPerRun = 10, city = 'Dubai', country = 'United Arab Emirates' } = target;
+  console.log(`\n⚡ Hunting leads via Serper.dev Google Maps API: "${query}" (Limit: ${maxLeadsPerRun})...`);
+
+  try {
+    const res = await fetch('https://google.serper.dev/maps', {
+      method: 'POST',
+      headers: {
+        'X-API-KEY': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ q: query }),
+    });
+
+    if (!res.ok) {
+      console.warn(`   ⚠️ Serper API HTTP ${res.status}`);
+      return [];
+    }
+
+    const data = await res.json();
+    const places = Array.isArray(data?.places) ? data.places : [];
+    const results = [];
+
+    for (const p of places) {
+      if (results.length >= maxLeadsPerRun) break;
+      const phone = (p.phoneNumber || '').trim();
+      if (!phone) continue;
+
+      results.push({
+        name: p.title || 'Unknown Business',
+        company: p.title || 'Unknown Business',
+        phone,
+        website: p.website || '',
+        address: p.address || '',
+        city: city || 'Dubai',
+        country,
+        rating: p.rating ? String(p.rating) : '',
+        niche: niche || 'Car Coating Service',
+        source: 'Serper Google Maps API',
+        notes: [
+          p.address ? `Address: ${p.address}` : '',
+          p.rating ? `Rating: ${p.rating}★ (${p.ratingCount || 0} reviews)` : '',
+        ]
+          .filter(Boolean)
+          .join(' | '),
+      });
+    }
+
+    console.log(`   ✅ Serper API returned ${results.length} leads with phone numbers.`);
+    return results;
+  } catch (err) {
+    console.warn(`   ⚠️ Serper API error: ${err.message}`);
+    return [];
+  }
+}
+
 async function huntGoogleMapsLeads(target, headless = true) {
   const { query, niche, maxLeadsPerRun = 10 } = target;
   console.log(`\n🔎 Hunting leads on Google Maps: "${query}" (Limit: ${maxLeadsPerRun})...`);
@@ -760,10 +835,17 @@ async function runCycle(options) {
           maxLeadsPerRun: requireAds ? target.maxLeadsPerRun || 30 : Math.min(target.maxLeadsPerRun || dailyLimit, remaining),
         };
 
-        const found =
-          sourceType === 'yellowpages_uae'
-            ? await huntYellowPagesUaeLeads(scopedTarget, headless)
-            : await huntGoogleMapsLeads(scopedTarget, headless);
+        let found = [];
+        if (sourceType === 'yellowpages_uae') {
+          found = await huntYellowPagesUaeLeads(scopedTarget, headless);
+        } else if (process.env.SERPER_API_KEY) {
+          found = await huntSerperMapsLeads(scopedTarget);
+          if (found.length === 0) {
+            found = await huntGoogleMapsLeads(scopedTarget, headless);
+          }
+        } else {
+          found = await huntGoogleMapsLeads(scopedTarget, headless);
+        }
 
         for (const lead of found) {
           if (newlyCollectedLeads.length >= dailyLimit) break;
