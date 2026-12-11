@@ -1257,22 +1257,30 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div className="group flex items-start justify-between gap-1.5">
-                          <p className={`text-[11px] leading-snug line-clamp-3 ${lead.shortReport || lead.notes ? 'text-zinc-200' : 'text-zinc-500 italic'}`}>
-                            {lead.shortReport || lead.notes || 'Add report...'}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingReportLeadId(lead.id);
-                              setTempReportText(lead.shortReport || '');
-                            }}
-                            className="text-[10px] text-cyan-400 hover:underline shrink-0 cursor-pointer"
-                            title="Edit short report"
-                          >
-                            {lead.shortReport ? 'Edit' : '+'}
-                          </button>
-                        </div>
+                        (() => {
+                          const auditFromNotes = lead.notes?.includes('Audit:')
+                            ? lead.notes.split('Audit:').pop()?.trim()
+                            : undefined;
+                          const displayReport = lead.shortReport || auditFromNotes;
+                          return (
+                            <div className="group flex items-start justify-between gap-1.5">
+                              <p className={`text-[11px] leading-snug line-clamp-3 ${displayReport ? 'text-zinc-200' : 'text-zinc-500 italic'}`}>
+                                {displayReport || 'Add report...'}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingReportLeadId(lead.id);
+                                  setTempReportText(displayReport || '');
+                                }}
+                                className="text-[10px] text-cyan-400 hover:underline shrink-0 cursor-pointer"
+                                title="Edit short report"
+                              >
+                                {displayReport ? 'Edit' : '+'}
+                              </button>
+                            </div>
+                          );
+                        })()
                       )}
                     </td>
 
