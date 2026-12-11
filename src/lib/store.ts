@@ -171,6 +171,7 @@ interface CRMState {
   // Global 9 AM Job Opportunities Actions
   leadsPurgedV1?: boolean;
   nichesPurgedV1?: boolean;
+  templatesPurgedV1?: boolean;
   jobsMode: 'live_jsearch' | 'template_fallback';
   addJob: (jobInput: Partial<JobPost>) => JobPost;
   updateJob: (id: string, updates: Partial<JobPost>) => void;
@@ -1485,20 +1486,18 @@ export const useCRMStore = create<CRMState>()(
         streakDays: state.streakDays,
         leadsPurgedV1: state.leadsPurgedV1,
         nichesPurgedV1: state.nichesPurgedV1,
+        templatesPurgedV1: state.templatesPurgedV1,
       }),
       merge: (persistedState: any, currentState: CRMState) => {
         const persistedLeads: Lead[] = Array.isArray(persistedState?.leads) ? persistedState.leads : [];
         const needsLeadPurge = persistedState?.leadsPurgedV1 !== true;
         const needsNichePurge = persistedState?.nichesPurgedV1 !== true;
+        const needsTemplatePurge = persistedState?.templatesPurgedV1 !== true;
 
         const persistedTemplates: CadenceTemplate[] = Array.isArray(persistedState?.templates)
           ? persistedState.templates
           : [];
-        const hasBDTemplates = persistedTemplates.some((t) => t.id === 'agency-stage-0');
-        const resolvedTemplates =
-          hasBDTemplates && persistedTemplates.length >= 12
-            ? persistedTemplates
-            : DEFAULT_CADENCE_TEMPLATES;
+        const resolvedTemplates = needsTemplatePurge ? [] : persistedTemplates;
 
         const resolvedSocialPosts: SocialPost[] =
           Array.isArray(persistedState?.socialPosts) && persistedState.socialPosts.length > 0
@@ -1522,6 +1521,7 @@ export const useCRMStore = create<CRMState>()(
             stages: [],
             leadsPurgedV1: true,
             nichesPurgedV1: true,
+            templatesPurgedV1: true,
             meetings: persistedState?.meetings || [],
             projects: persistedState?.projects || [],
             tasks: persistedState?.tasks || [],
@@ -1547,6 +1547,7 @@ export const useCRMStore = create<CRMState>()(
           stages: persistedStages,
           leadsPurgedV1: true,
           nichesPurgedV1: true,
+          templatesPurgedV1: true,
           templates: resolvedTemplates,
           socialPosts: resolvedSocialPosts,
           jobs: resolvedJobs,

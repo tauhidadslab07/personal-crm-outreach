@@ -28,8 +28,11 @@ export const TemplatesView: React.FC = () => {
   const updateTemplate = useCRMStore((s) => s.updateTemplate);
   const resetTemplatesToDefault = useCRMStore((s) => s.resetTemplatesToDefault);
 
-  // Selected Niche Tab
-  const [selectedNiche, setSelectedNiche] = useState<string>('Website Development Agency');
+  // Selected Niche Tab (derived dynamically from existing templates)
+  const availableNiches = Array.from(
+    new Set(templates.map((t) => t.niche || 'general'))
+  );
+  const [selectedNiche, setSelectedNiche] = useState<string>(availableNiches[0] || 'general');
 
   // Preview Variables
   const [testCompany, setTestCompany] = useState<string>('Shellsoft');
@@ -146,62 +149,42 @@ export const TemplatesView: React.FC = () => {
       </div>
 
       {/* Niche Selector Tabs */}
+      {templates.length === 0 ? (
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center space-y-2">
+          <MessageSquareText className="h-8 w-8 text-zinc-500 mx-auto" />
+          <h3 className="text-sm font-bold text-zinc-200">No Message Scripts Found</h3>
+          <p className="text-xs text-zinc-400">
+            All legacy scripts have been deleted. Your Message Templates workspace is now completely clean.
+          </p>
+        </div>
+      ) : (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-900/60 p-2.5 sm:p-3 rounded-2xl border border-zinc-800/80">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider pl-1 mr-1">
             Target Niche:
           </span>
 
-          {/* Website Development Agency */}
-          <button
-            type="button"
-            onClick={() => setSelectedNiche('Website Development Agency')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              selectedNiche === 'Website Development Agency'
-                ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md shadow-cyan-950/50 ring-1 ring-cyan-400/40'
-                : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700/80'
-            }`}
-          >
-            <Building2 className="h-4 w-4 text-cyan-300" />
-            <span>🏢 Web Development Agency (Bangladesh)</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/30 text-cyan-200">
-              6 Stages
-            </span>
-          </button>
-
-          {/* Website Developer */}
-          <button
-            type="button"
-            onClick={() => setSelectedNiche('Website Developer')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              selectedNiche === 'Website Developer'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-950/50 ring-1 ring-emerald-400/40'
-                : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700/80'
-            }`}
-          >
-            <Code className="h-4 w-4 text-emerald-300" />
-            <span>💻 Web Developer (Bangladesh)</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/30 text-emerald-200">
-              6 Stages
-            </span>
-          </button>
-
-          {/* General / English */}
-          <button
-            type="button"
-            onClick={() => setSelectedNiche('general')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              selectedNiche === 'general'
-                ? 'bg-zinc-200 text-zinc-900 shadow-sm'
-                : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700/80'
-            }`}
-          >
-            <Globe className="h-4 w-4 text-zinc-500" />
-            <span>🌐 General / English Fallback</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/20 text-zinc-400">
-              6 Stages
-            </span>
-          </button>
+          {availableNiches.map((nicheKey) => {
+            const count = templates.filter((t) => (t.niche || 'general') === nicheKey).length;
+            return (
+              <button
+                key={nicheKey}
+                type="button"
+                onClick={() => setSelectedNiche(nicheKey)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                  selectedNiche === nicheKey
+                    ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-md shadow-cyan-950/50 ring-1 ring-cyan-400/40'
+                    : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-700/80'
+                }`}
+              >
+                <Globe className="h-4 w-4 text-cyan-300" />
+                <span>{nicheKey === 'general' ? 'General / English' : nicheKey}</span>
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/30 text-cyan-200">
+                  {count} Stages
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Live Variable Toggle */}
@@ -218,6 +201,7 @@ export const TemplatesView: React.FC = () => {
           </button>
         </div>
       </div>
+      )}
 
       {/* Interactive Variable Tester Bar */}
       <div className="bg-gradient-to-r from-zinc-900/90 to-zinc-950/90 border border-zinc-800/80 p-3 sm:p-4 rounded-2xl shadow-lg space-y-3">
