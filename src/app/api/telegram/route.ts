@@ -49,6 +49,7 @@ export async function POST(req: NextRequest) {
 
 <b>কমান্ডসমূহ:</b>
 📱 /status — আজকের ফেসবুক ও লিঙ্কডইন পোস্ট স্ট্যাটাস ও লাইভ লিঙ্ক
+🤖 /agent — Lead Hunter এজেন্ট এখন কী করছে ও আজকের কাজের তালিকা
 📊 /crm — নেক্সাস সিআরএম-এর আজকের কাজের সারসংক্ষেপ
 🚀 /post_now — ক্লাউড অটো-পোস্ট ইঞ্জিন ট্রিগার করা
 ℹ️ /help — সাহায্য ও ব্যবহারের নির্দেশিকা
@@ -57,8 +58,9 @@ export async function POST(req: NextRequest) {
 
       const keyboard = {
         keyboard: [
-          [{ text: '📱 Check Post Status' }, { text: '📊 CRM Daily Report' }],
-          [{ text: '🚀 Trigger Post' }, { text: '🌐 Open Nexus CRM' }],
+          [{ text: '🤖 Agent Status' }, { text: '📱 Check Post Status' }],
+          [{ text: '📊 CRM Daily Report' }, { text: '🚀 Trigger Post' }],
+          [{ text: '🌐 Open Nexus CRM' }],
         ],
         resize_keyboard: true,
       };
@@ -139,6 +141,95 @@ ${
       return NextResponse.json({ ok: true });
     }
 
+    // Handle /agent, "🤖 Agent Status", or natural Bengali query
+    const lowerText = text.toLowerCase();
+    if (
+      text === '/agent' ||
+      text === '🤖 Agent Status' ||
+      lowerText.includes('ki kor') ||
+      text.includes('কী কর') ||
+      text.includes('এখন পর্যন্ত')
+    ) {
+      try {
+        const ghHeaders = {
+          Accept: 'application/vnd.github.raw+json',
+          'User-Agent': 'Nexus-CRM-Telegram',
+        };
+        const [huntedRes, stateRes, runsRes] = await Promise.all([
+          fetch('https://api.github.com/repos/tauhidadslab07/personal-crm-outreach/contents/hunted_leads.json', {
+            headers: ghHeaders,
+            cache: 'no-store',
+          }),
+          fetch('https://api.github.com/repos/tauhidadslab07/personal-crm-outreach/contents/outreach_state.json', {
+            headers: ghHeaders,
+            cache: 'no-store',
+          }),
+          fetch('https://api.github.com/repos/tauhidadslab07/personal-crm-outreach/actions/runs?per_page=1', {
+            headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Nexus-CRM-Telegram' },
+            cache: 'no-store',
+          }),
+        ]);
+
+        const huntedData = huntedRes.ok ? await huntedRes.json() : { leads: [] };
+        const stateData = stateRes.ok ? await stateRes.json() : { history: [] };
+        const runsData = runsRes.ok ? await runsRes.json() : { workflow_runs: [] };
+
+        const bdNow = new Date(Date.now() + 6 * 60 * 60 * 1000);
+        const todayBD = bdNow.toISOString().slice(0, 10);
+
+        const allLeads: any[] = Array.isArray(huntedData.leads) ? huntedData.leads : [];
+        const todayLeads = allLeads.filter(
+          (l) => (l.huntedDateBD || (l.huntedAt ? l.huntedAt.slice(0, 10) : '')) === todayBD
+        );
+
+        const allHistory: any[] = Array.isArray(stateData.history) ? stateData.history : [];
+        const todayHistory = allHistory.filter(
+          (h) => (h.date || (h.timestamp ? h.timestamp.slice(0, 10) : '')) === todayBD
+        );
+
+        const latestRun = runsData?.workflow_runs?.[0];
+        const liveState =
+          latestRun?.status === 'in_progress' || latestRun?.status === 'queued'
+            ? '🟢 এখন ক্লাউডে লিড হান্ট চলছে (Running)...'
+            : `✅ Idle (সর্বশেষ রান: ${stateData.lastRunAt ? new Date(stateData.lastRunAt).toLocaleString() : 'N/A'})`;
+
+        const lines = [
+          `🤖 <b>Lead Hunter Agent — লাইভ স্ট্যাটাস (${todayBD})</b>`,
+          `──────────────────`,
+          `⚡ <b>বর্তমান অবস্থা:</b> ${liveState}`,
+          `📥 <b>আজকে কালেক্টেড লিড:</b> ${todayLeads.length}টি`,
+          `📦 <b>মোট কালেক্টেড লিড:</b> ${allLeads.length}টি`,
+          ``,
+          `📋 <b>আজকে এখন পর্যন্ত যা যা করেছে (${todayHistory.length}):</b>`,
+        ];
+
+        if (todayHistory.length === 0) {
+          lines.push('• আজকে এখনো কোনো অ্যাক্টিভিটি লগ নেই।');
+        } else {
+          todayHistory.slice(0, 8).forEach((item) => {
+            const icon = item.status === 'SUCCESS' ? '✅' : '⚠️';
+            lines.push(`${icon} ${item.details || `${item.action} (${item.count ?? 0})`}`);
+          });
+        }
+
+        if (todayLeads.length > 0) {
+          lines.push('', '<b>আজকের লিড:</b>');
+          todayLeads.slice(0, 5).forEach((l, i) => {
+            lines.push(`${i + 1}. ${l.name} (${l.whatsappNumber || l.phone})`);
+          });
+        }
+
+        await sendTelegramMessage(chatId, lines.join('\n'), {
+          inline_keyboard: [
+            [{ text: '🌐 Open AI Agent & Leads', url: 'https://personal-crm-outreach-k9nr.vercel.app' }],
+          ],
+        });
+      } catch (err: any) {
+        await sendTelegramMessage(chatId, `⚠️ এজেন্ট স্ট্যাটাস আনতে সমস্যা হয়েছে: ${err.message}`);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     // Handle /crm or "📊 CRM Daily Report"
     if (text === '/crm' || text === '📊 CRM Daily Report') {
       const crmSummaryText = `📊 <b>Nexus CRM - Daily Operations Report</b>
@@ -200,6 +291,7 @@ ${
 
 আপনি নিচের বাটনগুলো চেপে অথবা সরাসরি কমান্ড পাঠিয়ে সিস্টেম পরিচালনা করতে পারেন:
 • /status — আজকের পোস্টের লাইভ লিংক ও স্ট্যাটাস
+• /agent — Lead Hunter এজেন্ট এখন কী করছে ও আজকের কাজের তালিকা
 • /crm — সিআরএম-এর রিয়েল-টাইম তথ্য
 • /post_now — ক্লাউড থেকে তাৎক্ষণিক পোস্ট রান করা
 • /start — মেনু রিলোড করা`;
