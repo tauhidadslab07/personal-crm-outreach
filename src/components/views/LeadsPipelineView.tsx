@@ -102,6 +102,8 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [editingNoteLeadId, setEditingNoteLeadId] = useState<string | null>(null);
   const [tempNoteText, setTempNoteText] = useState<string>('');
+  const [editingReportLeadId, setEditingReportLeadId] = useState<string | null>(null);
+  const [tempReportText, setTempReportText] = useState<string>('');
   const [selectedObjectionLead, setSelectedObjectionLead] = useState<Lead | null>(null);
   const [snoozeTarget, setSnoozeTarget] = useState<{ lead: Lead; stage: CadenceStage } | null>(null);
 
@@ -229,7 +231,8 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
         const matchWebsite = lead.website?.toLowerCase().includes(q);
         const matchCountry = lead.countryName.toLowerCase().includes(q);
         const matchNiche = lead.niche?.toLowerCase().includes(q);
-        if (!matchName && !matchPhone && !matchCompany && !matchWebsite && !matchCountry && !matchNiche) return false;
+        const matchReport = lead.shortReport?.toLowerCase().includes(q);
+        if (!matchName && !matchPhone && !matchCompany && !matchWebsite && !matchCountry && !matchNiche && !matchReport) return false;
       }
 
       if (filterStage !== 'all' && lead.currentStage !== parseInt(filterStage, 10)) {
@@ -966,6 +969,51 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                     </div>
                   )}
 
+                  {/* Short Report if available */}
+                  <div className="bg-zinc-950/70 p-2 rounded-xl border border-cyan-500/20 text-[11px]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-0.5">
+                      Short Report
+                    </div>
+                    {editingReportLeadId === lead.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={tempReportText}
+                          onChange={(e) => setTempReportText(e.target.value)}
+                          placeholder="Write short report..."
+                          className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-[11px] text-zinc-100 focus:outline-none focus:border-cyan-500"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateLead(lead.id, { shortReport: tempReportText.trim() || undefined });
+                            setEditingReportLeadId(null);
+                          }}
+                          className="px-2 py-1 rounded-lg bg-cyan-600 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-start justify-between gap-2">
+                        <span className={lead.shortReport ? 'text-zinc-200 line-clamp-2' : 'text-zinc-500 italic'}>
+                          {lead.shortReport || 'No short report yet'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingReportLeadId(lead.id);
+                            setTempReportText(lead.shortReport || '');
+                          }}
+                          className="text-[10px] text-cyan-400 hover:underline shrink-0 cursor-pointer"
+                        >
+                          {lead.shortReport ? 'Edit' : '+ Add'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Notes if available */}
                   {lead.notes && (
                     <p className="text-[11px] text-zinc-400 bg-zinc-950/60 p-2 rounded-xl border border-zinc-800/60 italic flex items-center gap-1.5">
@@ -1084,6 +1132,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                   </th>
                   <th className="px-4 py-3">Lead &amp; Company</th>
                   <th className="px-4 py-3">Website Domain</th>
+                  <th className="px-4 py-3">Short Report</th>
                   <th className="px-4 py-3">Target Niche</th>
                   <th className="px-4 py-3">Country &amp; Flag</th>
                   <th className="px-4 py-3">WhatsApp Click-to-Chat</th>
@@ -1157,6 +1206,58 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                         />
                         <LeadMetaBadges lead={lead} />
                       </div>
+                    </td>
+
+                    {/* Dedicated Short Report Column */}
+                    <td className="px-4 py-3.5 max-w-[230px]">
+                      {editingReportLeadId === lead.id ? (
+                        <div className="space-y-1.5">
+                          <textarea
+                            rows={2}
+                            value={tempReportText}
+                            onChange={(e) => setTempReportText(e.target.value)}
+                            placeholder="Write short report..."
+                            className="w-full rounded-lg bg-zinc-950 border border-cyan-500/50 px-2 py-1 text-[11px] text-zinc-100 focus:outline-none"
+                            autoFocus
+                          />
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateLead(lead.id, { shortReport: tempReportText.trim() || undefined });
+                                setEditingReportLeadId(null);
+                              }}
+                              className="px-2 py-0.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-bold cursor-pointer"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingReportLeadId(null)}
+                              className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[10px] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="group flex items-start justify-between gap-1.5">
+                          <p className={`text-[11px] leading-snug line-clamp-2 ${lead.shortReport ? 'text-zinc-200' : 'text-zinc-500 italic'}`}>
+                            {lead.shortReport || 'Add short report...'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingReportLeadId(lead.id);
+                              setTempReportText(lead.shortReport || '');
+                            }}
+                            className="text-[10px] text-cyan-400 hover:underline shrink-0 cursor-pointer"
+                            title="Edit short report"
+                          >
+                            {lead.shortReport ? 'Edit' : '+'}
+                          </button>
+                        </div>
+                      )}
                     </td>
 
                     {/* Dedicated Niche Dropdown Selector: Agency vs Developer */}

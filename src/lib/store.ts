@@ -77,6 +77,8 @@ interface CRMState {
     city?: string;
     instagram?: string;
     facebookPage?: string;
+    shortReport?: string;
+    notes?: string;
     source?: Lead['source'];
     niche?: string;
     value?: number;
@@ -341,6 +343,8 @@ export const useCRMStore = create<CRMState>()(
           city: leadInput.city?.trim() || undefined,
           instagram: leadInput.instagram?.trim() || undefined,
           facebookPage: leadInput.facebookPage?.trim() || undefined,
+          shortReport: leadInput.shortReport?.trim() || undefined,
+          notes: leadInput.notes?.trim() || undefined,
           source: leadInput.source || 'Other',
           niche: leadInput.niche?.trim() || 'General',
           currentStage: 0,

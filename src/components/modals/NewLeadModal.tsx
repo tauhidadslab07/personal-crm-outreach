@@ -47,6 +47,7 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
   const [city, setCity] = useState('');
   const [instagram, setInstagram] = useState('');
   const [facebookPage, setFacebookPage] = useState('');
+  const [shortReport, setShortReport] = useState('');
   const [niche, setNiche] = useState(initialNiche || niches[0]?.name || 'General');
   const [allowDuplicate, setAllowDuplicate] = useState(false);
 
@@ -206,6 +207,7 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
       city: city.trim() || undefined,
       instagram: instagram.trim() || undefined,
       facebookPage: facebookPage.trim() || undefined,
+      shortReport: shortReport.trim() || undefined,
       niche,
       tags: [],
     });
@@ -220,6 +222,7 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
     setCity('');
     setInstagram('');
     setFacebookPage('');
+    setShortReport('');
     setAllowDuplicate(false);
     onClose();
   };
@@ -528,6 +531,20 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
               className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
             />
           </div>
+        </div>
+
+        {/* Short Lead Report */}
+        <div>
+          <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+            Short Lead Report <span className="text-[10px] lowercase text-zinc-500 font-normal">(optional audit / summary)</span>
+          </label>
+          <textarea
+            rows={2}
+            placeholder="e.g. No Meta Pixel, 6.2s mobile load, running Google Search Ads to homepage."
+            value={shortReport}
+            onChange={(e) => setShortReport(e.target.value)}
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+          />
         </div>
 
         {/* Niche / Industry */}
