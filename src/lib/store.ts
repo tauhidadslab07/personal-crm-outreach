@@ -1588,18 +1588,23 @@ export async function pullEngagementFromDisk(): Promise<number> {
         diskLead.responseStatus === 'interested' &&
           (!lead.responseStatus || lead.responseStatus === 'none')
       );
+      const shouldAdvanceStage = Boolean(
+        typeof diskLead.currentStage === 'number' && diskLead.currentStage > lead.currentStage
+      );
 
-      if (shouldPause || shouldSetInterested) {
+      if (shouldPause || shouldSetInterested || shouldAdvanceStage) {
         updatedCount++;
         return {
           ...lead,
           ...(shouldPause ? { isCadencePaused: true } : {}),
           ...(shouldSetInterested ? { responseStatus: 'interested' as LeadResponseStatus } : {}),
+          ...(shouldAdvanceStage ? { currentStage: diskLead.currentStage, updatedAt: diskLead.updatedAt || lead.updatedAt } : {}),
         };
       }
       return lead;
     });
 
+    const existingStageIds = new Set(state.stages.map((s) => s.id));
     const nextStages = state.stages.map((stage) => {
       const diskStage = diskStageMap.get(stage.id);
       if (!diskStage) return stage;
@@ -1609,16 +1614,28 @@ export async function pullEngagementFromDisk(): Promise<number> {
         diskStage.viewStatus === 'seen' &&
         stage.viewStatus !== 'seen' &&
         stage.viewStatus !== 'replied';
+      const isNewlySent = Boolean(diskStage.isSent && !stage.isSent);
 
-      if (isHigherReplied || isHigherSeen) {
+      if (isHigherReplied || isHigherSeen || isNewlySent) {
         updatedCount++;
         return {
           ...stage,
-          viewStatus: diskStage.viewStatus,
+          ...(isHigherReplied || isHigherSeen ? { viewStatus: diskStage.viewStatus } : {}),
+          ...(isNewlySent ? { isSent: true, sentDate: diskStage.sentDate } : {}),
         };
       }
       return stage;
     });
+
+    // Also pull newly scheduled follow-up stages created on disk by the automation script
+    const browserLeadIds = new Set(state.leads.map((l) => l.id));
+    const addedStages = diskStages.filter(
+      (ds) => !existingStageIds.has(ds.id) && browserLeadIds.has(ds.leadId)
+    );
+    if (addedStages.length > 0) {
+      updatedCount += addedStages.length;
+      nextStages.push(...addedStages);
+    }
 
     if (updatedCount > 0) {
       useCRMStore.setState({ leads: nextLeads, stages: nextStages });

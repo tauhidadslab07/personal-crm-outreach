@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "outreach": "node scripts/whatsapp_outreach.cjs",
+    "outreach:followups": "node scripts/whatsapp_outreach.cjs --followups-only",
     "outreach:test": "node scripts/whatsapp_outreach.cjs --dry-run",
     "outreach:scan": "node scripts/whatsapp_outreach.cjs --scan-only",
     "hunter:test": "node scripts/lead_hunter_24_7.cjs --dry-run",

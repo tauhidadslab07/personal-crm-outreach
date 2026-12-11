@@ -165,6 +165,51 @@ ${company}-এর কোনো ক্লায়েন্টের জন্য
 };
 
 // ----------------------------------------------------------------------------
+// English Dubai Car Coating & PPF Follow-up Templates
+// ----------------------------------------------------------------------------
+const CAR_COATING_TEMPLATES = {
+  0: (lead) => {
+    const name = lead.name || lead.company || 'Team';
+    return `Hey ${name}, just came across your ceramic coating reel on IG — seriously clean work!\n\nLove the attention to detail on the finish.`;
+  },
+  1: (lead) => {
+    const name = lead.name || lead.company || 'Team';
+    const auditHint =
+      lead.adsAudit && !lead.adsAudit.isFastUnder3s && lead.adsAudit.loadTimeSec
+        ? `Saw your mobile page takes ${lead.adsAudit.loadTimeSec}s to load & clicks go straight to the homepage instead of a dedicated Ceramic/PPF quote flow (in Dubai that usually wastes 30–40% of ad spend).`
+        : `Saw that clicks go straight to your homepage instead of a dedicated Ceramic/PPF quote flow (in Dubai that usually wastes 30–40% of ad spend).`;
+    return `Hey ${name}, quick follow-up — noticed your Google Ad while researching Dubai detailing studios today.\n\n${auditHint}`;
+  },
+  2: (lead) => {
+    const name = lead.name || lead.company || 'Team';
+    return `Hey ${name}, quick question on those Google Ads — are those clicks converting into actual Ceramic/PPF bookings, or mostly price-shoppers right now?`;
+  },
+  3: (lead) => {
+    const name = lead.name || lead.company || 'Team';
+    return `Hey ${name}, I spent 60 seconds reviewing your ad landing flow and recorded a quick 90-sec breakdown showing 2 tweaks (mobile speed + PPF/Coating quote flow) that can cut wasted Dubai ad spend without increasing budget.\n\nMind if I send the video over?`;
+  },
+  4: () => {
+    return `No worries if you're busy or not big on video links!\n\nBasically, sending ad clicks to a simple 'Get Ceramic/PPF Quote on WhatsApp' page instead of the general homepage usually cuts wasted ad spend in Dubai by 30%+.\n\nJust thought I'd share in case it helps your studio!`;
+  },
+  5: (lead) => {
+    const name = lead.name || lead.company || 'Team';
+    const biz = lead.company || lead.name || 'your studio';
+    return `Hey ${name}, I won't take up any more of your time!\n\nBefore I go, I put together a complete A-to-Z playlist on how to set up and run Google Ads profitably for detailing studios — happy to drop the link anytime if you'd like it.\n\nWishing ${biz} a massive month ahead and lots more luxury builds! 🙏`;
+  },
+};
+
+function getMessageForLead(lead, stageNumber) {
+  const phone = cleanPhone(lead.phoneSanitized || lead.phoneRaw || '');
+  const isDubaiOrCarCoating =
+    (lead.niche && lead.niche.toLowerCase().includes('coating')) ||
+    lead.isoCode === 'AE' ||
+    phone.startsWith('971');
+  const pool = isDubaiOrCarCoating ? CAR_COATING_TEMPLATES : TEMPLATES;
+  const fn = pool[stageNumber] || pool[0];
+  return fn(lead);
+}
+
+// ----------------------------------------------------------------------------
 // Engagement Scanner (Blue Ticks / Seen & Reply Detection)
 // ----------------------------------------------------------------------------
 async function scanEngagement(crm, page) {
@@ -314,7 +359,7 @@ class CRMDatabase {
 
   getTodayQueue(newLeadTarget = CONFIG.defaultNewLeadsPerDay) {
     const today = getTodayISO();
-    const activeLeads = this.leads.filter((l) => l.killSwitchStatus === 'active');
+    const activeLeads = this.leads.filter((l) => l.killSwitchStatus === 'active' && !l.isCadencePaused);
     const leadMap = new Map(activeLeads.map((l) => [l.id, l]));
 
     // 1. Find Due Follow-ups (Stage 1 to 5)
@@ -431,6 +476,8 @@ class CRMDatabase {
 async function main() {
   const args = process.argv.slice(2);
   const isDryRun = args.includes('--dry-run') || args.includes('-d');
+  const isFollowupsOnly = args.includes('--followups-only');
+  const isScanOnly = args.includes('--scan-only') || args.includes('-s');
   
   // Custom new leads target argument (e.g. --new=5 or --new=10)
   let newTarget = CONFIG.defaultNewLeadsPerDay;
@@ -455,6 +502,8 @@ async function main() {
 
     if (args.includes('--only-new')) {
       queueItems = queueItems.filter((q) => q.type === 'initial');
+    } else if (isFollowupsOnly) {
+      queueItems = queueItems.filter((q) => q.type === 'followup');
     }
 
     const limitArg = args.find((a) => a.startsWith('--limit='));
@@ -468,7 +517,7 @@ async function main() {
     process.exit(1);
   }
 
-  if (queueItems.length === 0) {
+  if (queueItems.length === 0 && !isScanOnly && (!isFollowupsOnly || isDryRun)) {
     console.log('\n✨ No messages due today! All cadences are up to date.');
     console.log('   Come back tomorrow or add new leads in the CRM.');
     process.exit(0);
@@ -507,8 +556,7 @@ async function main() {
     queueItems.forEach((item, idx) => {
       const { lead, stageNumber, type } = item;
       const phone = cleanPhone(lead.phoneSanitized || lead.phoneRaw);
-      const templateFn = TEMPLATES[stageNumber] || TEMPLATES[0];
-      const messageText = templateFn(lead);
+      const messageText = getMessageForLead(lead, stageNumber);
 
       console.log(`[#${idx + 1}] ${lead.name} (+${phone})`);
       console.log(`    Type: ${type.toUpperCase()} | Stage ${stageNumber}: ${STAGE_TITLES[stageNumber]}`);
@@ -558,7 +606,7 @@ async function main() {
   // --------------------------------------------------------------------------
   await scanEngagement(crm, page);
 
-  if (args.includes('--scan-only') || args.includes('-s')) {
+  if (isScanOnly || queueItems.length === 0) {
     console.log('\n✓ Engagement scan completed successfully. Exiting.');
     await sleep(3000);
     await context.close();
@@ -574,8 +622,7 @@ async function main() {
     const item = queueItems[i];
     const { lead, stageNumber, type } = item;
     const phone = cleanPhone(lead.phoneSanitized || lead.phoneRaw);
-    const templateFn = TEMPLATES[stageNumber] || TEMPLATES[0];
-    const messageText = templateFn(lead);
+    const messageText = getMessageForLead(lead, stageNumber);
 
     console.log(`\n=============================================================`);
     console.log(`[${i + 1}/${queueItems.length}] Processing: ${lead.name}`);
