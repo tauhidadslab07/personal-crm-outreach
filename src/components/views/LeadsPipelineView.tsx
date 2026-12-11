@@ -1175,14 +1175,15 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                       )}
                     </button>
                   </th>
-                  <th className="px-4 py-3">1. Website Domain</th>
-                  <th className="px-4 py-3">2. Report (Problems)</th>
-                  <th className="px-4 py-3">3. Niches</th>
-                  <th className="px-4 py-3">4. WhatsApp Number</th>
-                  <th className="px-4 py-3">5. Facebook Page</th>
-                  <th className="px-4 py-3">6. Instagram</th>
-                  <th className="px-4 py-3">7. Email</th>
-                  <th className="px-4 py-3">8. Country</th>
+                  <th className="px-4 py-3">Business Name</th>
+                  <th className="px-4 py-3">Website Domain</th>
+                  <th className="px-4 py-3">Report (Problems)</th>
+                  <th className="px-4 py-3">Niches</th>
+                  <th className="px-4 py-3">WhatsApp Number</th>
+                  <th className="px-4 py-3">Facebook Page</th>
+                  <th className="px-4 py-3">Instagram</th>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Country</th>
                   <th className="px-4 py-3">Queue &amp; Cadence</th>
                   <th className="px-4 py-3">Message Status</th>
                   <th className="px-4 py-3">Pipeline Status</th>
@@ -1215,7 +1216,29 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                       </button>
                     </td>
 
-                    {/* 1. Website Domain ONLY */}
+                    {/* Business Name */}
+                    <td className="px-4 py-3.5 max-w-[220px]">
+                      <div className="flex items-start gap-1.5 flex-wrap">
+                        <span
+                          className="font-bold text-zinc-100 text-xs line-clamp-2"
+                          title={lead.company || lead.name}
+                        >
+                          {lead.company || lead.name}
+                        </span>
+                        {duplicateLeadIds.has(lead.id) && (
+                          <span className="rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 text-[9px] font-bold flex items-center gap-1 shrink-0">
+                            <ShieldAlert className="h-3 w-3" /> Duplicate
+                          </span>
+                        )}
+                      </div>
+                      {lead.createdAt && (
+                        <span className="text-[10px] text-zinc-500 font-mono block mt-0.5">
+                          {lead.createdAt.split('T')[0]}
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Website Domain ONLY */}
                     <td className="px-4 py-3.5">
                       <DomainBadge
                         leadId={lead.id}
