@@ -17,7 +17,15 @@ function normalizeSocialUrl(raw: string, baseUrl: string): string {
 }
 
 export const LeadMetaBadges: React.FC<LeadMetaBadgesProps> = ({ lead, className = '' }) => {
-  if (!lead.city && !lead.email && !lead.whatsappNumber && !lead.instagram && !lead.facebookPage && !lead.adsAudit) {
+  if (
+    !lead.city &&
+    !lead.email &&
+    !lead.whatsappNumber &&
+    !lead.instagram &&
+    !lead.facebookPage &&
+    !lead.adsAudit &&
+    !lead.shortReport
+  ) {
     return null;
   }
 
@@ -148,6 +156,12 @@ export const LeadMetaBadges: React.FC<LeadMetaBadgesProps> = ({ lead, className 
             </span>
           )}
         </>
+      )}
+
+      {lead.shortReport && (
+        <p className="w-full mt-1 rounded-lg bg-zinc-900/90 border border-zinc-800 px-2 py-1 text-[10px] text-zinc-300 leading-snug">
+          <span className="font-bold text-amber-300">Report:</span> {lead.shortReport}
+        </p>
       )}
     </div>
   );

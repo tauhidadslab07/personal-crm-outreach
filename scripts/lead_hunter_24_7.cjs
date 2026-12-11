@@ -198,6 +198,19 @@ async function auditWebsiteForGoogleAds(page, lead, targetQuery = '') {
       landingPageType,
     };
 
+    const issues = [];
+    if (!isFastUnder3s) issues.push(`Slow ${loadTimeSec}s (>3s)`);
+    if (!evalRes.hasConversionTracking) issues.push('Missing Conv. Tracking');
+    if (!evalRes.hasRemarketing) issues.push('Missing Remarketing');
+    if (!evalRes.isMobileFriendly) issues.push('Not Mobile-Friendly');
+    if (!evalRes.isKeywordRelevant) issues.push('Low Keyword Relevance');
+    if (landingPageType === 'Home Page') issues.push('Ads land on Home Page (No Dedicated LP)');
+
+    const shortReport =
+      issues.length > 0
+        ? `Gaps: ${issues.join(' | ')} (Speed: ${loadTimeSec}s)`
+        : `Strong setup: Fast ${loadTimeSec}s, Conv. Tracking & Remarketing active, Mobile OK, Dedicated LP`;
+
     const summaryParts = [
       `Speed: ${loadTimeSec}s (${isFastUnder3s ? '<=3s OK' : '>3s SLOW'})`,
       `ConvTracking: ${evalRes.hasConversionTracking ? 'Yes' : 'NO'}`,
@@ -207,6 +220,7 @@ async function auditWebsiteForGoogleAds(page, lead, targetQuery = '') {
       `Page: ${landingPageType}`,
     ];
     lead.adsAudit = adsAudit;
+    lead.shortReport = shortReport;
     lead.notes = `${lead.notes ? lead.notes + ' | ' : ''}Audit: ${summaryParts.join(', ')}`;
     console.log(`   📊 Audit -> ${summaryParts.join(' | ')}`);
     return adsAudit;
@@ -604,6 +618,7 @@ async function postToCrmWebhook(webhookUrl, leads) {
     instagram: l.instagram || undefined,
     facebookPage: l.facebookPage || undefined,
     adsAudit: l.adsAudit || undefined,
+    shortReport: l.shortReport || undefined,
     niche: l.niche,
     notes: l.notes,
     source: l.source || '24/7 Lead Hunter',

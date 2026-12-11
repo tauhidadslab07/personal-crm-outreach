@@ -28,6 +28,7 @@ interface HuntedLeadItem {
   instagram?: string;
   facebookPage?: string;
   niche?: string;
+  shortReport?: string;
   huntedAt?: string;
   huntedDateBD?: string;
   syncedToCrm?: boolean;
@@ -339,6 +340,11 @@ export const LeadHunterReportPanel: React.FC = () => {
                             </span>
                           )}
                         </div>
+                        {l.shortReport && (
+                          <p className="text-[10px] text-amber-200/90 mt-1 line-clamp-2">
+                            <span className="font-bold text-amber-400">Report:</span> {l.shortReport}
+                          </p>
+                        )}
                       </div>
                       <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
                         {l.syncedToCrm ? 'In CRM' : 'Queued'}

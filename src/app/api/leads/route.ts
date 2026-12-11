@@ -128,6 +128,7 @@ export async function POST(req: NextRequest) {
           instagram,
           facebookPage,
           adsAudit: input.adsAudit || undefined,
+          shortReport: (input.shortReport || input.short_report || '').trim() || undefined,
           source: input.source || 'Chrome Extension',
           niche,
           currentStage: 0,

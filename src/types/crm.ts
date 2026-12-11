@@ -58,6 +58,7 @@ export type Lead = {
   instagram?: string;
   facebookPage?: string;
   adsAudit?: LeadAdsAudit;
+  shortReport?: string;
   source: LeadSource;
   niche?: string;
   currentStage: CadenceStageNumber;
