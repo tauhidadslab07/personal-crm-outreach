@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCRMStore } from '@/lib/store';
 import { getTodayISO } from '@/lib/date-utils';
+import { LeadHunterReportPanel } from './LeadHunterReportPanel';
 import {
   Bot,
   Sparkles,
@@ -357,6 +358,9 @@ export const AIAgentView: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {/* 24/7 Lead Hunter Report, Date-wise Filter & "এখন পর্যন্ত কী করলা?" Log */}
+      <LeadHunterReportPanel />
 
       {/* Mode Switcher */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">

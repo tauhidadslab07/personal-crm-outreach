@@ -1,0 +1,38 @@
+{
+  "crmWebhookUrl": "https://personal-crm-outreach-k9nr.vercel.app/api/leads",
+  "githubRepo": "tauhidadslab07/personal-crm-outreach",
+  "githubBranch": "main",
+  "dailyCollectLimit": 10,
+  "reportTimeBD": "09:00",
+  "targets": [
+    {
+      "sourceType": "google_maps",
+      "query": "Website Development Agency in Dubai",
+      "city": "Dubai",
+      "niche": "Website Development Agency",
+      "maxLeadsPerRun": 10
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Digital Marketing Agency in Dubai",
+      "city": "Dubai",
+      "niche": "Website Development Agency",
+      "maxLeadsPerRun": 10
+    },
+    {
+      "sourceType": "yellowpages_uae",
+      "query": "Web Design Dubai",
+      "city": "Dubai",
+      "niche": "Website Development Agency",
+      "maxLeadsPerRun": 10
+    }
+  ],
+  "outreachSafety": {
+    "maxNewLeadsPerDay": 5,
+    "minDelaySec": 180,
+    "maxDelaySec": 360,
+    "breakAfterCount": 3,
+    "breakDurationMin": 5
+  },
+  "daemonIntervalMinutes": 360
+}

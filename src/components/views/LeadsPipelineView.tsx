@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCRMStore } from '@/lib/store';
 import { Lead, CadenceStageNumber, KillSwitchStatus, StageViewStatus } from '@/types/crm';
 import { STAGE_TITLES, getTodayISO, addDays, getDaysAgo } from '@/lib/date-utils';
@@ -9,6 +9,7 @@ import { PhoneBadge } from '../common/PhoneBadge';
 import { ProspectTimeBadge } from '../common/ProspectTimeBadge';
 import { LeadWarmthBadge } from '../common/LeadWarmthBadge';
 import { DomainBadge } from '../common/DomainBadge';
+import { LeadMetaBadges } from '../common/LeadMetaBadges';
 import { NicheDropdown } from '../common/NicheDropdown';
 import { calculateLeadWarmth } from '@/lib/warmth';
 import { ObjectionBusterModal } from '../modals/ObjectionBusterModal';
@@ -70,6 +71,23 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
   const removeFromTodayQueue = useCRMStore((s) => s.removeFromTodayQueue);
   const sendAndAutoAdvance = useCRMStore((s) => s.sendAndAutoAdvance);
   const importBDLeadsPool = useCRMStore((s) => s.importBDLeadsPool);
+  const mergeHuntedLeads = useCRMStore((s) => s.mergeHuntedLeads);
+
+  useEffect(() => {
+    fetch('/api/hunter-sync', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        const rawLeads = d?.huntedLeads?.leads;
+        if (d?.success && Array.isArray(rawLeads) && rawLeads.length > 0) {
+          const added = mergeHuntedLeads(rawLeads);
+          if (added > 0) {
+            setToastMessage(`🤖 24/7 Lead Hunter synced ${added} new lead${added > 1 ? 's' : ''} into Leads Pool!`);
+            setTimeout(() => setToastMessage(null), 4000);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [mergeHuntedLeads]);
 
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
   const [filterStage, setFilterStage] = useState<string>('all');
@@ -835,6 +853,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                             }}
                           />
                         </div>
+                        <LeadMetaBadges lead={lead} className="pt-1.5" />
                       </div>
                     </div>
 
@@ -1129,12 +1148,15 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
 
                     {/* Dedicated & Visual Website Domain Column */}
                     <td className="px-4 py-3.5">
-                      <DomainBadge
-                        leadId={lead.id}
-                        website={lead.website}
-                        email={lead.email}
-                        leadName={lead.name}
-                      />
+                      <div className="space-y-1.5">
+                        <DomainBadge
+                          leadId={lead.id}
+                          website={lead.website}
+                          email={lead.email}
+                          leadName={lead.name}
+                        />
+                        <LeadMetaBadges lead={lead} />
+                      </div>
                     </td>
 
                     {/* Dedicated Niche Dropdown Selector: Agency vs Developer */}

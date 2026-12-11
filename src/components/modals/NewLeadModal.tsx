@@ -43,6 +43,10 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
   const [company, setCompany] = useState('');
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [city, setCity] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [facebookPage, setFacebookPage] = useState('');
   const [niche, setNiche] = useState(initialNiche || niches[0]?.name || 'General');
   const [allowDuplicate, setAllowDuplicate] = useState(false);
 
@@ -198,6 +202,10 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
       company: cleanedCompanyName.trim() || undefined,
       email: email.trim() || undefined,
       website: website.trim() || undefined,
+      whatsappNumber: whatsappNumber.trim() || undefined,
+      city: city.trim() || undefined,
+      instagram: instagram.trim() || undefined,
+      facebookPage: facebookPage.trim() || undefined,
       niche,
       tags: [],
     });
@@ -208,6 +216,10 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
     setCompany('');
     setEmail('');
     setWebsite('');
+    setWhatsappNumber('');
+    setCity('');
+    setInstagram('');
+    setFacebookPage('');
     setAllowDuplicate(false);
     onClose();
   };
@@ -449,19 +461,73 @@ export const NewLeadModal: React.FC<NewLeadModalProps> = ({ isOpen, onClose, ini
           </div>
         </div>
 
-        {/* Website URL */}
-        <div>
-          <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-            <Globe className="h-3.5 w-3.5 text-cyan-400" />
-            Website URL / Portfolio <span className="text-[10px] lowercase text-zinc-500 font-normal">(optional)</span>
-          </label>
-          <input
-            type="text"
-            placeholder="e.g. apextech.com or https://company.com"
-            value={website}
-            onChange={(e) => setWebsite(e.target.value)}
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all font-mono"
-          />
+        {/* Website URL & Direct WhatsApp Number */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <Globe className="h-3.5 w-3.5 text-cyan-400" />
+              Website URL <span className="text-[10px] lowercase text-zinc-500 font-normal">(optional)</span>
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. apextech.com"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+              WhatsApp Number <span className="text-[10px] lowercase text-zinc-500 font-normal">(if different)</span>
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. +971501234567"
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all font-mono"
+            />
+          </div>
+        </div>
+
+        {/* City, Instagram & Facebook Page */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+              City
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Dubai"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+              Instagram
+            </label>
+            <input
+              type="text"
+              placeholder="instagram.com/..."
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+              Facebook Page
+            </label>
+            <input
+              type="text"
+              placeholder="facebook.com/..."
+              value={facebookPage}
+              onChange={(e) => setFacebookPage(e.target.value)}
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-800/80 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all"
+            />
+          </div>
         </div>
 
         {/* Niche / Industry */}

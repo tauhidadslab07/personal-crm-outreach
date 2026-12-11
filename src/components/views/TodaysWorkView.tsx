@@ -8,6 +8,7 @@ import { CountryBadge } from '../common/CountryBadge';
 import { ProspectTimeBadge } from '../common/ProspectTimeBadge';
 import { LeadWarmthBadge } from '../common/LeadWarmthBadge';
 import { DomainBadge } from '../common/DomainBadge';
+import { LeadMetaBadges } from '../common/LeadMetaBadges';
 import { NicheDropdown } from '../common/NicheDropdown';
 import { calculateLeadWarmth } from '@/lib/warmth';
 import { ObjectionBusterModal } from '../modals/ObjectionBusterModal';
@@ -1637,6 +1638,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                             }}
                           />
                         </div>
+                        <LeadMetaBadges lead={lead} className="pt-1" />
                       </div>
 
                       {/* Stage, Warmth & Overdue indicator */}

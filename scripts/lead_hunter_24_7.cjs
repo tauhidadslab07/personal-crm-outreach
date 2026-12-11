@@ -1,0 +1,774 @@
+/**
+ * ============================================================================
+ * Nexus CRM - 24/7 WhatsApp Lead Hunter & Outreach Sync Engine
+ * ============================================================================
+ * Supports BOTH sync formats:
+ *   1. Direct CRM Webhook POST:
+ *      https://personal-crm-outreach-k9nr.vercel.app/api/leads
+ *      Fields: { name, company, phone, website, email, niche, notes, source }
+ *   2. GitHub Repository JSON Logs:
+ *      Saves & pushes `hunted_leads.json` and `outreach_state.json`
+ *
+ * Modes:
+ *   node scripts/lead_hunter_24_7.cjs --dry-run      (Test & preview without external POST)
+ *   node scripts/lead_hunter_24_7.cjs                (Hunt once + Webhook POST + GitHub Sync)
+ *   node scripts/lead_hunter_24_7.cjs --sync-only    (Push pending leads to Webhook + GitHub)
+ *   node scripts/lead_hunter_24_7.cjs --daemon       (Run 24/7 loop on VPS/PC)
+ * ============================================================================
+ */
+
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT_DIR = path.join(__dirname, '..');
+const CONFIG_FILE = path.join(ROOT_DIR, 'hunter_config.json');
+const HUNTED_FILE = path.join(ROOT_DIR, 'hunted_leads.json');
+const STATE_FILE = path.join(ROOT_DIR, 'outreach_state.json');
+
+// ----------------------------------------------------------------------------
+// Helpers
+// ----------------------------------------------------------------------------
+function readJsonSafe(filePath, fallback) {
+  try {
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    }
+  } catch (err) {
+    console.warn(`⚠️ Failed to read ${path.basename(filePath)}: ${err.message}`);
+  }
+  return fallback;
+}
+
+function writeJsonSafe(filePath, data) {
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+}
+
+function normalizePhoneDigits(raw) {
+  if (!raw) return '';
+  let digits = String(raw).replace(/[^\d]/g, '');
+  if (digits.startsWith('01') && digits.length === 11) {
+    digits = '88' + digits;
+  }
+  return digits;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getBDDateISO(date = new Date()) {
+  const bdMs = date.getTime() + 6 * 60 * 60 * 1000;
+  return new Date(bdMs).toISOString().slice(0, 10);
+}
+
+// ----------------------------------------------------------------------------
+// Telegram 9 AM Lead Hunter Notification
+// ----------------------------------------------------------------------------
+async function sendTelegramReport({ collectedLeads, syncedCount, totalStored, dateBD }) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) {
+    console.log('ℹ️ TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set — skipping Telegram notification.');
+    return { sent: false, reason: 'missing_credentials' };
+  }
+
+  const lines = [
+    `🤖 <b>Nexus CRM — 24/7 Lead Hunter Report (${dateBD})</b>`,
+    ``,
+    `📥 <b>নতুন কালেক্টেড লিড:</b> ${collectedLeads.length}টি`,
+    `☁️ <b>CRM সিঙ্ক সম্পন্ন:</b> ${syncedCount}টি`,
+    `📦 <b>মোট রিজার্ভ লিড:</b> ${totalStored}টি`,
+  ];
+
+  if (collectedLeads.length > 0) {
+    lines.push('', '<b>আজকের লিড তালিকা:</b>');
+    collectedLeads.slice(0, 10).forEach((l, i) => {
+      const extras = [l.city, l.email ? 'Email' : '', l.whatsappNumber ? 'WA' : '', l.instagram ? 'IG' : '', l.facebookPage ? 'FB' : '']
+        .filter(Boolean)
+        .join(', ');
+      lines.push(`${i + 1}. <b>${l.name}</b> (${l.phone})${extras ? ` [${extras}]` : ''}`);
+    });
+  } else {
+    lines.push('', '⚠️ আজকে নতুন কোনো ইউনিক লিড পাওয়া যায়নি।');
+  }
+
+  lines.push('', `🔗 <a href="https://personal-crm-outreach-k9nr.vercel.app">Open Nexus CRM Leads</a>`);
+
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: lines.join('\n'),
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Telegram API error (${res.status}): ${errText}`);
+  }
+
+  console.log('📲 Telegram 9 AM report sent successfully!');
+  return { sent: true };
+}
+
+// ----------------------------------------------------------------------------
+// 1A. Website Contact Extractor (Email + WhatsApp + Instagram + Facebook)
+// ----------------------------------------------------------------------------
+const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+const WA_LINK_REGEX = /(?:wa\.me\/|api\.whatsapp\.com\/send\?[^\s"'<>]*phone=)(\+?\d{8,15})/gi;
+const IG_LINK_REGEX = /https?:\/\/(?:www\.)?instagram\.com\/([a-zA-Z0-9._]+)/gi;
+const FB_LINK_REGEX = /https?:\/\/(?:www\.|m\.)?facebook\.com\/([a-zA-Z0-9.\-_]+)/gi;
+const IGNORED_EMAIL_DOMAINS = ['example.com', 'sentry.io', 'wixpress.com', 'w3.org', 'schema.org'];
+const IGNORED_IG_PATHS = new Set(['p', 'reel', 'reels', 'explore', 'accounts', 'share', 'stories']);
+const IGNORED_FB_PATHS = new Set(['sharer', 'sharer.php', 'tr', 'plugins', 'share', 'dialog', 'groups']);
+
+function inferCityFromTarget(target, address = '') {
+  if (target?.city) return target.city;
+  const inMatch = (target?.query || '').match(/\bin\s+([A-Za-z\s]+)$/i);
+  if (inMatch && inMatch[1]) return inMatch[1].trim();
+  if (address) {
+    const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 2) return parts[parts.length - 2];
+  }
+  return '';
+}
+
+function extractContactsFromHtml(html) {
+  if (!html) return { email: '', whatsapp: '', instagram: '', facebookPage: '' };
+
+  // Extract clean emails
+  const rawEmails = html.match(EMAIL_REGEX) || [];
+  const validEmail = rawEmails.find((e) => {
+    const lower = e.toLowerCase();
+    if (/\.(png|jpg|jpeg|gif|svg|webp|css|js)$/i.test(lower)) return false;
+    return !IGNORED_EMAIL_DOMAINS.some((d) => lower.includes(d));
+  }) || '';
+
+  // Extract direct WhatsApp number from wa.me / api.whatsapp.com links
+  let whatsapp = '';
+  const waMatch = WA_LINK_REGEX.exec(html);
+  WA_LINK_REGEX.lastIndex = 0;
+  if (waMatch && waMatch[1]) {
+    whatsapp = waMatch[1].replace(/[^\d+]/g, '');
+  }
+
+  // Extract Instagram profile URL
+  let instagram = '';
+  let igMatch;
+  while ((igMatch = IG_LINK_REGEX.exec(html)) !== null) {
+    const handle = igMatch[1].toLowerCase();
+    if (!IGNORED_IG_PATHS.has(handle)) {
+      instagram = `https://instagram.com/${igMatch[1]}`;
+      break;
+    }
+  }
+  IG_LINK_REGEX.lastIndex = 0;
+
+  // Extract Facebook Page URL
+  let facebookPage = '';
+  let fbMatch;
+  while ((fbMatch = FB_LINK_REGEX.exec(html)) !== null) {
+    const slug = fbMatch[1].toLowerCase();
+    if (!IGNORED_FB_PATHS.has(slug)) {
+      facebookPage = `https://facebook.com/${fbMatch[1]}`;
+      break;
+    }
+  }
+  FB_LINK_REGEX.lastIndex = 0;
+
+  return { email: validEmail, whatsapp, instagram, facebookPage };
+}
+
+async function fetchHtmlQuick(url) {
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NexusCRMLeadHunter/1.0)' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return '';
+  return await res.text();
+}
+
+async function enrichLeadFromWebsite(lead) {
+  if (!lead.website) return lead;
+
+  let baseUrl = lead.website.trim();
+  if (!/^https?:\/\//i.test(baseUrl)) {
+    baseUrl = `https://${baseUrl}`;
+  }
+
+  try {
+    const homeHtml = await fetchHtmlQuick(baseUrl);
+    let contacts = extractContactsFromHtml(homeHtml);
+
+    // If homepage didn't have all fields, check /contact
+    if (!contacts.email || !contacts.whatsapp || !contacts.instagram || !contacts.facebookPage) {
+      const origin = new URL(baseUrl).origin;
+      for (const suffix of ['/contact', '/contact-us']) {
+        try {
+          const contactHtml = await fetchHtmlQuick(`${origin}${suffix}`);
+          const sub = extractContactsFromHtml(contactHtml);
+          if (!contacts.email && sub.email) contacts.email = sub.email;
+          if (!contacts.whatsapp && sub.whatsapp) contacts.whatsapp = sub.whatsapp;
+          if (!contacts.instagram && sub.instagram) contacts.instagram = sub.instagram;
+          if (!contacts.facebookPage && sub.facebookPage) contacts.facebookPage = sub.facebookPage;
+          if (contacts.email && contacts.whatsapp && contacts.instagram && contacts.facebookPage) break;
+        } catch {}
+      }
+    }
+
+    if (contacts.email && !lead.email) {
+      lead.email = contacts.email;
+    }
+    if (contacts.instagram && !lead.instagram) {
+      lead.instagram = contacts.instagram;
+    }
+    if (contacts.facebookPage && !lead.facebookPage) {
+      lead.facebookPage = contacts.facebookPage;
+    }
+    if (contacts.whatsapp) {
+      const waDigits = normalizePhoneDigits(contacts.whatsapp);
+      if (waDigits) {
+        lead.whatsappNumber = `+${waDigits}`;
+        if (waDigits !== normalizePhoneDigits(lead.phone)) {
+          lead.notes = lead.notes
+            ? `${lead.notes} | WhatsApp Direct: +${waDigits}`
+            : `WhatsApp Direct: +${waDigits}`;
+        }
+      }
+    }
+  } catch {}
+
+  return lead;
+}
+
+// ----------------------------------------------------------------------------
+// 1B. Google Maps Lead Hunter (Playwright)
+// ----------------------------------------------------------------------------
+async function huntGoogleMapsLeads(target, headless = true) {
+  const { query, niche, maxLeadsPerRun = 10 } = target;
+  console.log(`\n🔎 Hunting leads on Google Maps: "${query}" (Limit: ${maxLeadsPerRun})...`);
+
+  const browser = await chromium.launch({
+    headless,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-blink-features=AutomationControlled'],
+  });
+
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 850 },
+    locale: 'en-US',
+  });
+  const page = await context.newPage();
+  const results = [];
+
+  try {
+    const searchUrl = `https://www.google.com/maps/search/${encodeURIComponent(query)}`;
+    await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await sleep(4000);
+
+    // Collect listing links from the left feed
+    const feedSelector = 'div[role="feed"]';
+    await page.waitForSelector(feedSelector, { timeout: 20000 }).catch(() => null);
+
+    for (let scroll = 0; scroll < 4; scroll++) {
+      await page.evaluate((sel) => {
+        const feed = document.querySelector(sel);
+        if (feed) feed.scrollBy(0, 1200);
+      }, feedSelector);
+      await sleep(1500);
+    }
+
+    const placeLinks = await page.evaluate(() => {
+      const anchors = Array.from(document.querySelectorAll('div[role="feed"] a[href*="/maps/place/"]'));
+      return Array.from(new Set(anchors.map((a) => a.href)));
+    });
+
+    console.log(`   Found ${placeLinks.length} candidate listings. Extracting up to ${maxLeadsPerRun}...`);
+
+    for (const link of placeLinks) {
+      if (results.length >= maxLeadsPerRun) break;
+
+      try {
+        await page.goto(link, { waitUntil: 'domcontentloaded', timeout: 30000 });
+        await sleep(2200);
+
+        const data = await page.evaluate(() => {
+          const nameEl = document.querySelector('h1.DUwDvf, h1');
+          const name = nameEl ? nameEl.textContent.trim() : '';
+
+          const phoneBtn = document.querySelector('button[data-item-id^="phone:tel:"]');
+          const phone = phoneBtn
+            ? (phoneBtn.getAttribute('data-item-id') || '').replace('phone:tel:', '').trim()
+            : '';
+
+          const webLink = document.querySelector('a[data-item-id="authority"]');
+          const website = webLink ? webLink.getAttribute('href') : '';
+
+          const addrBtn = document.querySelector('button[data-item-id="address"]');
+          const address = addrBtn ? (addrBtn.getAttribute('aria-label') || '').replace(/^Address:\s*/i, '').trim() : '';
+
+          const ratingEl = document.querySelector('div.F7nice span[aria-hidden="true"]');
+          const rating = ratingEl ? ratingEl.textContent.trim() : '';
+
+          return { name, phone, website, address, rating };
+        });
+
+        if (!data.name || !data.phone) continue;
+
+        const notesParts = [];
+        if (data.rating) notesParts.push(`Rating: ${data.rating}`);
+        if (data.address) notesParts.push(`Address: ${data.address}`);
+        notesParts.push(`Maps: ${link.split('?')[0]}`);
+
+        results.push({
+          name: data.name,
+          company: data.name,
+          phone: data.phone,
+          website: data.website || '',
+          email: '',
+          whatsappNumber: '',
+          city: inferCityFromTarget(target, data.address),
+          instagram: '',
+          facebookPage: '',
+          niche: niche || 'Website Development Agency',
+          notes: notesParts.join(' | '),
+          source: '24/7 Lead Hunter',
+          huntedAt: new Date().toISOString(),
+          syncedToCrm: false,
+        });
+
+        console.log(`   ✓ [${results.length}/${maxLeadsPerRun}] ${data.name} (${data.phone})`);
+      } catch (err) {
+        console.warn(`   ⚠️ Skipped listing: ${err.message}`);
+      }
+    }
+  } catch (err) {
+    console.error(`❌ Google Maps hunt error: ${err.message}`);
+  } finally {
+    await browser.close();
+  }
+
+  return results;
+}
+
+// ----------------------------------------------------------------------------
+// 1C. UAE YellowPages Directory Hunter (Playwright)
+// ----------------------------------------------------------------------------
+async function huntYellowPagesUaeLeads(target, headless = true) {
+  const { query, niche, maxLeadsPerRun = 10 } = target;
+  console.log(`\n📒 Hunting leads on YellowPages UAE: "${query}" (Limit: ${maxLeadsPerRun})...`);
+
+  const browser = await chromium.launch({
+    headless,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-blink-features=AutomationControlled'],
+  });
+
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 850 },
+    locale: 'en-US',
+  });
+  const page = await context.newPage();
+  const results = [];
+
+  try {
+    const slug = query.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const searchUrl = `https://www.yellowpages-uae.com/uae/${slug}`;
+    await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 35000 });
+    await sleep(3000);
+
+    const extracted = await page.evaluate((limit) => {
+      const items = [];
+      const cards = document.querySelectorAll('.listing-box, .company-card, article, .row.box');
+      for (const card of cards) {
+        if (items.length >= limit) break;
+        const nameEl = card.querySelector('h2 a, h3 a, .company-name, .title a');
+        const telEl = card.querySelector('a[href^="tel:"]');
+        const webEl = card.querySelector('a[href^="http"]:not([href*="yellowpages"])');
+        const locEl = card.querySelector('.location, .address, address');
+
+        const name = nameEl ? nameEl.textContent.trim() : '';
+        const phone = telEl ? telEl.getAttribute('href').replace('tel:', '').trim() : '';
+        const website = webEl ? webEl.getAttribute('href') : '';
+        const address = locEl ? locEl.textContent.trim() : '';
+
+        if (name && phone) {
+          items.push({ name, phone, website, address });
+        }
+      }
+      return items;
+    }, maxLeadsPerRun);
+
+    for (const item of extracted) {
+      results.push({
+        name: item.name,
+        company: item.name,
+        phone: item.phone,
+        website: item.website || '',
+        email: '',
+        whatsappNumber: '',
+        city: inferCityFromTarget(target, item.address),
+        instagram: '',
+        facebookPage: '',
+        niche: niche || 'Website Development Agency',
+        notes: item.address ? `YellowPages UAE | Address: ${item.address}` : 'YellowPages UAE',
+        source: '24/7 Lead Hunter (Directory)',
+        huntedAt: new Date().toISOString(),
+        syncedToCrm: false,
+      });
+      console.log(`   ✓ [${results.length}/${maxLeadsPerRun}] ${item.name} (${item.phone})`);
+    }
+  } catch (err) {
+    console.warn(`⚠️ YellowPages UAE hunt warning: ${err.message}`);
+  } finally {
+    await browser.close();
+  }
+
+  return results;
+}
+
+// ----------------------------------------------------------------------------
+// 2. Direct CRM Webhook POST (Format 1)
+// ----------------------------------------------------------------------------
+async function postToCrmWebhook(webhookUrl, leads) {
+  if (!leads || leads.length === 0) {
+    console.log('ℹ️ No new unsynced leads to POST to CRM Webhook.');
+    return { syncedCount: 0, error: null };
+  }
+
+  const payload = leads.map((l) => ({
+    name: l.name,
+    company: l.company || l.name,
+    phone: l.phone,
+    website: l.website || undefined,
+    email: l.email || undefined,
+    whatsappNumber: l.whatsappNumber || l.phone || undefined,
+    city: l.city || undefined,
+    instagram: l.instagram || undefined,
+    facebookPage: l.facebookPage || undefined,
+    niche: l.niche,
+    notes: l.notes,
+    source: l.source || '24/7 Lead Hunter',
+  }));
+
+  console.log(`\n📤 Posting ${payload.length} lead(s) to CRM Webhook: ${webhookUrl}`);
+
+  const response = await fetch(webhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const text = await response.text();
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {}
+
+  if (!response.ok || (json && json.success === false)) {
+    throw new Error(`Webhook HTTP ${response.status}: ${json?.error || text}`);
+  }
+
+  console.log(`✅ CRM Webhook accepted ${json?.count ?? payload.length} lead(s)!`);
+  return { syncedCount: json?.count ?? payload.length, response: json };
+}
+
+// ----------------------------------------------------------------------------
+// 3. GitHub Repository JSON State Sync (Format 2)
+// ----------------------------------------------------------------------------
+async function pushFileToGitHub({ repo, branch = 'main', filePathInRepo, contentObj, token }) {
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePathInRepo}`;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'Nexus-CRM-24-7-Lead-Hunter',
+  };
+
+  // Get existing SHA if file exists on branch
+  let sha;
+  const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+  if (getRes.ok) {
+    const existing = await getRes.json();
+    sha = existing.sha;
+  }
+
+  const encodedContent = Buffer.from(JSON.stringify(contentObj, null, 2), 'utf-8').toString('base64');
+  const putBody = {
+    message: `chore(hunter): sync ${filePathInRepo} [${new Date().toISOString()}]`,
+    content: encodedContent,
+    branch,
+    ...(sha ? { sha } : {}),
+  };
+
+  const putRes = await fetch(apiUrl, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(putBody),
+  });
+
+  if (!putRes.ok) {
+    const errText = await putRes.text();
+    throw new Error(`GitHub PUT ${filePathInRepo} failed (${putRes.status}): ${errText}`);
+  }
+
+  console.log(`☁️  Synced ${filePathInRepo} to GitHub (${repo}@${branch})`);
+}
+
+// ----------------------------------------------------------------------------
+// Main Cycle
+// ----------------------------------------------------------------------------
+async function runCycle(options) {
+  const { isDryRun, isSyncOnly, skipGitHub, customQuery, customNiche, customLimit, headless } = options;
+
+  const config = readJsonSafe(CONFIG_FILE, {
+    crmWebhookUrl: 'https://personal-crm-outreach-k9nr.vercel.app/api/leads',
+    githubRepo: 'tauhidadslab07/personal-crm-outreach',
+    githubBranch: 'main',
+    targets: [],
+  });
+
+  const huntedStore = readJsonSafe(HUNTED_FILE, {
+    version: '1.0.0',
+    lastUpdatedAt: null,
+    totalHunted: 0,
+    leads: [],
+  });
+
+  const outreachState = readJsonSafe(STATE_FILE, {
+    version: '1.0.0',
+    lastRunAt: null,
+    dailyQuota: { date: null, newLeadsSent: 0, followUpsSent: 0 },
+    stats: { totalSent: 0, totalSeen: 0, totalReplied: 0, totalSyncedToCrm: 0 },
+    history: [],
+  });
+
+  console.log('\n=============================================================');
+  console.log('   NEXUS CRM - 24/7 LEAD HUNTER & OUTREACH SYNC ENGINE      ');
+  console.log('=============================================================');
+  console.log(`🔗 Webhook URL : ${config.crmWebhookUrl}`);
+  console.log(`📦 GitHub Repo : ${config.githubRepo} (${config.githubBranch})`);
+  console.log(`📁 Stored Leads: ${huntedStore.leads.length} in hunted_leads.json`);
+
+  const existingPhones = new Set(huntedStore.leads.map((l) => normalizePhoneDigits(l.phone)));
+  const dailyLimit = customLimit || config.dailyCollectLimit || 10;
+  const dateBD = getBDDateISO();
+  const newlyCollectedLeads = [];
+
+  // Step 1: Hunt new leads unless --sync-only or --dry-run
+  if (!isSyncOnly && !isDryRun) {
+    const targets = customQuery
+      ? [{ query: customQuery, niche: customNiche || 'Website Development Agency', maxLeadsPerRun: dailyLimit }]
+      : config.targets || [];
+
+    for (const target of targets) {
+      if (newlyCollectedLeads.length >= dailyLimit) break;
+
+      const sourceType = target.sourceType || 'google_maps';
+      const remaining = dailyLimit - newlyCollectedLeads.length;
+      const scopedTarget = { ...target, maxLeadsPerRun: Math.min(target.maxLeadsPerRun || dailyLimit, remaining) };
+
+      const found =
+        sourceType === 'yellowpages_uae'
+          ? await huntYellowPagesUaeLeads(scopedTarget, headless)
+          : await huntGoogleMapsLeads(scopedTarget, headless);
+
+      for (const lead of found) {
+        if (newlyCollectedLeads.length >= dailyLimit) break;
+        if (lead.website) {
+          await enrichLeadFromWebsite(lead);
+        }
+        const digits = normalizePhoneDigits(lead.phone);
+        if (!digits || digits.length < 8 || existingPhones.has(digits)) continue;
+        lead.huntedDateBD = dateBD;
+        existingPhones.add(digits);
+        huntedStore.leads.push(lead);
+        newlyCollectedLeads.push(lead);
+      }
+    }
+
+    huntedStore.totalHunted = huntedStore.leads.length;
+    huntedStore.lastUpdatedAt = new Date().toISOString();
+    writeJsonSafe(HUNTED_FILE, huntedStore);
+    console.log(`\n📥 Newly hunted & validated: ${newlyCollectedLeads.length}/${dailyLimit} lead(s).`);
+
+    outreachState.history.unshift({
+      timestamp: new Date().toISOString(),
+      date: dateBD,
+      action: 'HUNT_CYCLE',
+      count: newlyCollectedLeads.length,
+      status: 'SUCCESS',
+      details: `Collected ${newlyCollectedLeads.length} validated lead(s) (target ${dailyLimit}/day)`,
+      leadNames: newlyCollectedLeads.map((l) => l.name),
+    });
+  }
+
+  // Step 2: Sync unsynced leads to CRM Webhook
+  const unsyncedLeads = huntedStore.leads.filter((l) => !l.syncedToCrm);
+
+  if (isDryRun) {
+    console.log(`\n🔍 [DRY-RUN] Unsynced leads queued for Webhook POST: ${unsyncedLeads.length}`);
+    if (unsyncedLeads.length > 0) {
+      console.log('   Sample Webhook Payload:', JSON.stringify({
+        name: unsyncedLeads[0].name,
+        company: unsyncedLeads[0].company,
+        phone: unsyncedLeads[0].phone,
+        website: unsyncedLeads[0].website,
+        email: unsyncedLeads[0].email,
+        niche: unsyncedLeads[0].niche,
+        notes: unsyncedLeads[0].notes,
+        source: unsyncedLeads[0].source,
+      }, null, 2));
+    }
+    console.log('✓ Dry-run completed cleanly.');
+    return;
+  }
+
+  let syncedCountNow = 0;
+
+  if (unsyncedLeads.length > 0 && config.crmWebhookUrl) {
+    try {
+      const { syncedCount } = await postToCrmWebhook(config.crmWebhookUrl, unsyncedLeads);
+      syncedCountNow = syncedCount;
+      const now = new Date().toISOString();
+      for (const l of unsyncedLeads) {
+        l.syncedToCrm = true;
+        l.syncedAt = now;
+      }
+      huntedStore.lastUpdatedAt = now;
+      writeJsonSafe(HUNTED_FILE, huntedStore);
+
+      outreachState.stats.totalSyncedToCrm = (outreachState.stats.totalSyncedToCrm || 0) + syncedCount;
+      outreachState.history.unshift({
+        timestamp: now,
+        date: dateBD,
+        action: 'WEBHOOK_SYNC',
+        count: syncedCount,
+        status: 'SUCCESS',
+        details: `Auto-uploaded ${syncedCount} lead(s) to Nexus CRM Leads Pool`,
+      });
+      outreachState.history = outreachState.history.slice(0, 200);
+    } catch (err) {
+      console.error(`❌ Webhook sync failed: ${err.message}`);
+      outreachState.history.unshift({
+        timestamp: new Date().toISOString(),
+        date: dateBD,
+        action: 'WEBHOOK_SYNC',
+        count: unsyncedLeads.length,
+        status: 'FAILED',
+        error: err.message,
+      });
+    }
+  }
+
+  // Send 9 AM Telegram report
+  if (!isSyncOnly) {
+    try {
+      const tgResult = await sendTelegramReport({
+        collectedLeads: newlyCollectedLeads,
+        syncedCount: syncedCountNow,
+        totalStored: huntedStore.leads.length,
+        dateBD,
+      });
+      if (tgResult.sent) {
+        outreachState.history.unshift({
+          timestamp: new Date().toISOString(),
+          date: dateBD,
+          action: 'TELEGRAM_REPORT',
+          count: newlyCollectedLeads.length,
+          status: 'SUCCESS',
+          details: `Sent 9 AM Telegram notification (${newlyCollectedLeads.length} leads)`,
+        });
+      }
+    } catch (err) {
+      console.error(`❌ Telegram report failed: ${err.message}`);
+      outreachState.history.unshift({
+        timestamp: new Date().toISOString(),
+        date: dateBD,
+        action: 'TELEGRAM_REPORT',
+        count: 0,
+        status: 'FAILED',
+        error: err.message,
+      });
+    }
+  }
+
+  outreachState.history = outreachState.history.slice(0, 200);
+  // Update outreach_state.json timestamp
+  outreachState.lastRunAt = new Date().toISOString();
+  writeJsonSafe(STATE_FILE, outreachState);
+
+  // Step 3: Push JSON logs to GitHub if GITHUB_TOKEN is provided
+  const githubToken = process.env.GITHUB_TOKEN;
+  if (!skipGitHub && githubToken && config.githubRepo) {
+    try {
+      await pushFileToGitHub({
+        repo: config.githubRepo,
+        branch: config.githubBranch || 'main',
+        filePathInRepo: 'hunted_leads.json',
+        contentObj: huntedStore,
+        token: githubToken,
+      });
+      await pushFileToGitHub({
+        repo: config.githubRepo,
+        branch: config.githubBranch || 'main',
+        filePathInRepo: 'outreach_state.json',
+        contentObj: outreachState,
+        token: githubToken,
+      });
+    } catch (err) {
+      console.error(`❌ GitHub sync error: ${err.message}`);
+    }
+  } else if (!skipGitHub && !githubToken) {
+    console.log('ℹ️ GITHUB_TOKEN not set — JSON logs saved locally (hunted_leads.json & outreach_state.json).');
+  }
+
+  console.log('\n✅ Cycle complete!\n');
+}
+
+// ----------------------------------------------------------------------------
+// Entrypoint
+// ----------------------------------------------------------------------------
+async function main() {
+  const args = process.argv.slice(2);
+  const getArgVal = (prefix) => {
+    const found = args.find((a) => a.startsWith(prefix));
+    return found ? found.slice(prefix.length) : null;
+  };
+
+  const options = {
+    isDryRun: args.includes('--dry-run') || args.includes('-d'),
+    isSyncOnly: args.includes('--sync-only'),
+    skipGitHub: args.includes('--skip-github'),
+    isDaemon: args.includes('--daemon'),
+    headless: !args.includes('--show'),
+    customQuery: getArgVal('--query='),
+    customNiche: getArgVal('--niche='),
+    customLimit: parseInt(getArgVal('--limit=') || '10', 10),
+  };
+
+  if (options.isDaemon) {
+    const config = readJsonSafe(CONFIG_FILE, { daemonIntervalMinutes: 360 });
+    const intervalMs = (config.daemonIntervalMinutes || 360) * 60 * 1000;
+    console.log(`🔁 Starting 24/7 Daemon mode (Interval: ${config.daemonIntervalMinutes || 360} minutes)...`);
+
+    while (true) {
+      try {
+        await runCycle(options);
+      } catch (err) {
+        console.error('Daemon cycle error:', err);
+      }
+      console.log(`💤 Sleeping ${config.daemonIntervalMinutes || 360} minutes until next 24/7 hunt cycle...`);
+      await sleep(intervalMs);
+    }
+  } else {
+    await runCycle(options);
+  }
+}
+
+main().catch((err) => {
+  console.error('Fatal error:', err);
+  process.exit(1);
+});

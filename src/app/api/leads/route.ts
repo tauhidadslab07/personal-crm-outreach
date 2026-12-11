@@ -30,6 +30,10 @@ export async function GET() {
         website: 'Website domain or URL (optional, pass null if none or maps link)',
         company: 'Company / Agency name (optional)',
         email: 'Email address (optional)',
+        whatsappNumber: 'Direct WhatsApp number if different from phone (optional)',
+        city: 'Target city / location e.g. Dubai (optional)',
+        instagram: 'Instagram profile URL or @handle (optional)',
+        facebookPage: 'Facebook page URL (optional)',
         niche: "'Website Development Agency' | 'Website Developer' (optional, auto-detected)",
         rating: 'Google rating e.g. 4.8 (optional)',
         notes: 'Address, Maps URL, or notes (optional)',
@@ -98,6 +102,13 @@ export async function POST(req: NextRequest) {
             raw: `${name} ${company}`,
           });
 
+        const whatsappNumber =
+          (input.whatsappNumber || input.whatsapp_number || input.whatsapp || '').trim() || undefined;
+        const city = (input.city || input.location || '').trim() || undefined;
+        const instagram = (input.instagram || input.instagram_url || input.ig || '').trim() || undefined;
+        const facebookPage =
+          (input.facebookPage || input.facebook_page || input.facebook || input.fb || '').trim() || undefined;
+
         const id = `lead-ext-${Date.now()}-${index}-${Math.random().toString(36).substring(2, 6)}`;
 
         return {
@@ -112,6 +123,10 @@ export async function POST(req: NextRequest) {
           flagEmoji: phoneInfo.flagEmoji || '🇧🇩',
           website: cleanWebDomain || undefined, // undefined renders as null in CRM
           email: (input.email || '').trim() || undefined,
+          whatsappNumber,
+          city,
+          instagram,
+          facebookPage,
           source: input.source || 'Chrome Extension',
           niche,
           currentStage: 0,

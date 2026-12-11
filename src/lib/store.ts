@@ -73,6 +73,10 @@ interface CRMState {
     company?: string;
     email?: string;
     website?: string;
+    whatsappNumber?: string;
+    city?: string;
+    instagram?: string;
+    facebookPage?: string;
     source?: Lead['source'];
     niche?: string;
     value?: number;
@@ -94,6 +98,24 @@ interface CRMState {
   ) => number;
   autoClassifyAllLeadsNiches: () => { agencyCount: number; developerCount: number; updatedCount: number };
   importBDLeadsPool: () => number;
+  mergeHuntedLeads: (
+    huntedLeads: Array<{
+      name: string;
+      company?: string;
+      phone: string;
+      website?: string;
+      email?: string;
+      whatsappNumber?: string;
+      city?: string;
+      instagram?: string;
+      facebookPage?: string;
+      niche?: string;
+      notes?: string;
+      source?: string;
+      huntedAt?: string;
+      huntedDateBD?: string;
+    }>
+  ) => number;
   queueLeadForToday: (leadId: string) => void;
   queueBatchLeadsForToday: (leadIds: string[]) => number;
   queueFromPool: (count: number, niche?: string) => number;
@@ -313,6 +335,10 @@ export const useCRMStore = create<CRMState>()(
           company: leadInput.company?.trim(),
           email: leadInput.email?.trim(),
           website: leadInput.website?.trim(),
+          whatsappNumber: leadInput.whatsappNumber?.trim() || undefined,
+          city: leadInput.city?.trim() || undefined,
+          instagram: leadInput.instagram?.trim() || undefined,
+          facebookPage: leadInput.facebookPage?.trim() || undefined,
           source: leadInput.source || 'Other',
           niche: leadInput.niche?.trim() || 'General',
           currentStage: 0,
@@ -1244,6 +1270,77 @@ export const useCRMStore = create<CRMState>()(
             socialPosts: Array.from(mergedMap.values()),
           };
         });
+      },
+
+      mergeHuntedLeads: (huntedLeads) => {
+        if (!Array.isArray(huntedLeads) || huntedLeads.length === 0) return 0;
+        const state = get();
+        const existingPhones = new Set(
+          state.leads.map((l) => (l.phoneSanitized || l.phoneRaw || '').replace(/[^\d]/g, ''))
+        );
+        const today = getTodayISO();
+        const newLeads: Lead[] = [];
+        const newStages: CadenceStage[] = [];
+
+        huntedLeads.forEach((raw, idx) => {
+          const rawPhone = (raw.phone || '').trim();
+          if (!rawPhone && !raw.name) return;
+
+          const country = parsePhoneAndDetectCountry(rawPhone);
+          const sanitized = sanitizePhoneForWhatsApp(country.e164 || rawPhone);
+          const digits = (sanitized || rawPhone).replace(/[^\d]/g, '');
+          if (!digits || existingPhones.has(digits)) return;
+          existingPhones.add(digits);
+
+          const id = `lead-hunt-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`;
+          const createdDate = raw.huntedDateBD || (raw.huntedAt ? raw.huntedAt.slice(0, 10) : today);
+          const newLead: Lead = {
+            id,
+            name: (raw.name || raw.company || `Lead ${digits.slice(-4)}`).trim(),
+            phoneRaw: rawPhone,
+            phoneSanitized: sanitized,
+            isoCode: country.isoCode || 'AE',
+            countryCode: country.countryCode || '+971',
+            countryName: country.countryName || 'United Arab Emirates',
+            flagEmoji: country.flagEmoji || '🇦🇪',
+            company: raw.company?.trim() || undefined,
+            email: raw.email?.trim() || undefined,
+            website: raw.website?.trim() || undefined,
+            whatsappNumber: raw.whatsappNumber?.trim() || undefined,
+            city: raw.city?.trim() || undefined,
+            instagram: raw.instagram?.trim() || undefined,
+            facebookPage: raw.facebookPage?.trim() || undefined,
+            source: 'Other',
+            niche: raw.niche?.trim() || 'Website Development Agency',
+            currentStage: 0,
+            killSwitchStatus: 'active',
+            isQueuedForToday: false,
+            notes: raw.notes?.trim() || undefined,
+            tags: ['24/7 Lead Hunter', raw.city || 'Auto-Hunted'].filter(Boolean),
+            createdAt: createdDate,
+            updatedAt: today,
+          };
+
+          newLeads.push(newLead);
+          newStages.push({
+            id: `stg-${id}-0`,
+            leadId: id,
+            stageNumber: 0,
+            title: STAGE_TITLES[0],
+            scheduledDate: '',
+            isSent: false,
+            viewStatus: 'unchecked',
+            templateScript: getPrefilledMessageForStage(newLead, 0, state.templates),
+          });
+        });
+
+        if (newLeads.length > 0) {
+          set((s) => ({
+            leads: [...newLeads, ...s.leads],
+            stages: [...newStages, ...s.stages],
+          }));
+        }
+        return newLeads.length;
       },
 
       addJob: (jobInput) => {

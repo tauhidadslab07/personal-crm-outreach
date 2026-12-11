@@ -43,6 +43,10 @@ export type Lead = {
   company?: string;
   email?: string;
   website?: string;
+  whatsappNumber?: string;
+  city?: string;
+  instagram?: string;
+  facebookPage?: string;
   source: LeadSource;
   niche?: string;
   currentStage: CadenceStageNumber;

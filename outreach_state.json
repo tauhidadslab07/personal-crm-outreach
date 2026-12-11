@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "lastRunAt": null,
+  "dailyQuota": {
+    "date": null,
+    "newLeadsSent": 0,
+    "followUpsSent": 0
+  },
+  "stats": {
+    "totalSent": 0,
+    "totalSeen": 0,
+    "totalReplied": 0,
+    "totalSyncedToCrm": 0
+  },
+  "history": []
+}
