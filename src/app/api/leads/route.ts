@@ -127,6 +127,7 @@ export async function POST(req: NextRequest) {
           city,
           instagram,
           facebookPage,
+          adsAudit: input.adsAudit || undefined,
           source: input.source || 'Chrome Extension',
           niche,
           currentStage: 0,

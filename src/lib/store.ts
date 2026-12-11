@@ -111,6 +111,7 @@ interface CRMState {
       facebookPage?: string;
       niche?: string;
       notes?: string;
+      adsAudit?: Lead['adsAudit'];
       source?: string;
       huntedAt?: string;
       huntedDateBD?: string;
@@ -1310,6 +1311,7 @@ export const useCRMStore = create<CRMState>()(
             city: raw.city?.trim() || undefined,
             instagram: raw.instagram?.trim() || undefined,
             facebookPage: raw.facebookPage?.trim() || undefined,
+            adsAudit: raw.adsAudit || undefined,
             source: 'Other',
             niche: raw.niche?.trim() || 'Website Development Agency',
             currentStage: 0,

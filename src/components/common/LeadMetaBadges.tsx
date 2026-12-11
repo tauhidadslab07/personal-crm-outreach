@@ -17,11 +17,12 @@ function normalizeSocialUrl(raw: string, baseUrl: string): string {
 }
 
 export const LeadMetaBadges: React.FC<LeadMetaBadgesProps> = ({ lead, className = '' }) => {
-  if (!lead.city && !lead.email && !lead.whatsappNumber && !lead.instagram && !lead.facebookPage) {
+  if (!lead.city && !lead.email && !lead.whatsappNumber && !lead.instagram && !lead.facebookPage && !lead.adsAudit) {
     return null;
   }
 
   const waDigits = (lead.whatsappNumber || '').replace(/[^\d]/g, '');
+  const audit = lead.adsAudit;
 
   return (
     <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
@@ -89,6 +90,64 @@ export const LeadMetaBadges: React.FC<LeadMetaBadgesProps> = ({ lead, className 
           <span>FB</span>
           <ExternalLink className="h-2 w-2 opacity-60" />
         </a>
+      )}
+
+      {audit && (
+        <>
+          {typeof audit.loadTimeSec === 'number' && (
+            <span
+              className={`inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
+                audit.isFastUnder3s
+                  ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+                  : 'bg-rose-950/40 border-rose-500/30 text-rose-300'
+              }`}
+              title={`Page Load Speed: ${audit.loadTimeSec}s (Target <= 3s)`}
+            >
+              {audit.isFastUnder3s ? '⚡' : '🐢'} {audit.loadTimeSec}s
+            </span>
+          )}
+          <span
+            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+              audit.hasConversionTracking
+                ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+                : 'bg-amber-950/40 border-amber-500/30 text-amber-300'
+            }`}
+          >
+            {audit.hasConversionTracking ? '✅ Conv. Tracking' : '❌ No Conv. Tracking'}
+          </span>
+          <span
+            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+              audit.hasRemarketing
+                ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+                : 'bg-amber-950/40 border-amber-500/30 text-amber-300'
+            }`}
+          >
+            {audit.hasRemarketing ? '✅ Remarketing' : '❌ No Remarketing'}
+          </span>
+          <span
+            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+              audit.isMobileFriendly
+                ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+                : 'bg-rose-950/40 border-rose-500/30 text-rose-300'
+            }`}
+          >
+            {audit.isMobileFriendly ? '📱 Mobile OK' : '📱 Not Mobile-Friendly'}
+          </span>
+          <span
+            className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+              audit.isKeywordRelevant
+                ? 'bg-cyan-950/40 border-cyan-500/30 text-cyan-300'
+                : 'bg-amber-950/40 border-amber-500/30 text-amber-300'
+            }`}
+          >
+            {audit.isKeywordRelevant ? '🎯 Relevant' : '⚠️ Low Relevance'}
+          </span>
+          {audit.landingPageType && (
+            <span className="inline-flex items-center rounded-md bg-zinc-800/90 border border-zinc-700/70 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
+              {audit.landingPageType === 'Dedicated Landing Page' ? '📄 Dedicated LP' : '🏠 Home Page'}
+            </span>
+          )}
+        </>
       )}
     </div>
   );

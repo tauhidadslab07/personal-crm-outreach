@@ -122,6 +122,102 @@ async function checkGoogleAdsTransparency(page, lead, region = 'AE') {
 }
 
 // ----------------------------------------------------------------------------
+// Landing Page & Google Ads Technical Audit (Speed, Tracking, Mobile, Relevance)
+// ----------------------------------------------------------------------------
+async function auditWebsiteForGoogleAds(page, lead, targetQuery = '') {
+  if (!lead.website) return null;
+  let url = lead.website.trim();
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const startMs = Date.now();
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForLoadState('load', { timeout: 10000 }).catch(() => {});
+    const loadTimeMs = Date.now() - startMs;
+    const loadTimeSec = Math.round((loadTimeMs / 1000) * 10) / 10;
+    const isFastUnder3s = loadTimeSec <= 3.0;
+
+    const finalUrl = page.url();
+    let landingPageType = 'Home Page';
+    try {
+      const pathName = new URL(finalUrl).pathname.replace(/\/+$/, '');
+      if (pathName && pathName !== '' && pathName !== '/en' && pathName !== '/ar') {
+        landingPageType = 'Dedicated Landing Page';
+      }
+    } catch {}
+
+    const keywords = (targetQuery || lead.niche || 'car coating ceramic ppf detailing')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 3 && !['the', 'and', 'for', 'dubai', 'uae', 'service'].includes(w));
+
+    const evalRes = await page.evaluate((kwList) => {
+      const html = document.documentElement?.innerHTML || '';
+      const lowerHtml = html.toLowerCase();
+      const bodyText = (document.body?.innerText || '').toLowerCase();
+      const title = (document.title || '').toLowerCase();
+
+      const hasConversionTracking =
+        /aw-\d{6,}/i.test(html) ||
+        lowerHtml.includes('googleadservices.com/pagead/conversion') ||
+        lowerHtml.includes('gtag(') ||
+        /gtm-[a-z0-9]+/i.test(html);
+
+      const hasRemarketing =
+        lowerHtml.includes('viewthroughconversion') ||
+        lowerHtml.includes('googleads.g.doubleclick.net') ||
+        lowerHtml.includes('google_remarketing_only') ||
+        /aw-\d{6,}/i.test(html);
+
+      const viewportMeta = document.querySelector('meta[name="viewport"]');
+      const noOverflow = document.documentElement.scrollWidth <= window.innerWidth + 12;
+      const isMobileFriendly = Boolean(viewportMeta) && noOverflow;
+
+      const combinedText = `${title} ${bodyText.slice(0, 3000)}`;
+      const matchedKeywords = kwList.filter((kw) => combinedText.includes(kw));
+      const isKeywordRelevant = matchedKeywords.length >= 1;
+
+      return {
+        hasConversionTracking,
+        hasRemarketing,
+        isMobileFriendly,
+        isKeywordRelevant,
+      };
+    }, keywords);
+
+    await page.setViewportSize({ width: 1280, height: 850 }).catch(() => {});
+
+    const adsAudit = {
+      loadTimeSec,
+      isFastUnder3s,
+      hasConversionTracking: evalRes.hasConversionTracking,
+      hasRemarketing: evalRes.hasRemarketing,
+      isMobileFriendly: evalRes.isMobileFriendly,
+      isKeywordRelevant: evalRes.isKeywordRelevant,
+      landingPageType,
+    };
+
+    const summaryParts = [
+      `Speed: ${loadTimeSec}s (${isFastUnder3s ? '<=3s OK' : '>3s SLOW'})`,
+      `ConvTracking: ${evalRes.hasConversionTracking ? 'Yes' : 'NO'}`,
+      `Remarketing: ${evalRes.hasRemarketing ? 'Yes' : 'NO'}`,
+      `Mobile: ${evalRes.isMobileFriendly ? 'Yes' : 'NO'}`,
+      `Relevance: ${evalRes.isKeywordRelevant ? 'High' : 'Low'}`,
+      `Page: ${landingPageType}`,
+    ];
+    lead.adsAudit = adsAudit;
+    lead.notes = `${lead.notes ? lead.notes + ' | ' : ''}Audit: ${summaryParts.join(', ')}`;
+    console.log(`   📊 Audit -> ${summaryParts.join(' | ')}`);
+    return adsAudit;
+  } catch (err) {
+    console.warn(`   ⚠️ Website audit warning for ${url}: ${err.message}`);
+    await page.setViewportSize({ width: 1280, height: 850 }).catch(() => {});
+    return null;
+  }
+}
+
+// ----------------------------------------------------------------------------
 // Telegram 9 AM Lead Hunter Notification
 // ----------------------------------------------------------------------------
 async function sendTelegramReport({ collectedLeads, syncedCount, totalStored, dateBD }) {
@@ -507,6 +603,7 @@ async function postToCrmWebhook(webhookUrl, leads) {
     city: l.city || undefined,
     instagram: l.instagram || undefined,
     facebookPage: l.facebookPage || undefined,
+    adsAudit: l.adsAudit || undefined,
     niche: l.niche,
     notes: l.notes,
     source: l.source || '24/7 Lead Hunter',
@@ -677,6 +774,9 @@ async function runCycle(options) {
 
           if (lead.website) {
             await enrichLeadFromWebsite(lead);
+            if (adsPage) {
+              await auditWebsiteForGoogleAds(adsPage, lead, target.query);
+            }
           }
 
           lead.huntedDateBD = dateBD;

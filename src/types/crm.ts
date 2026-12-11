@@ -31,6 +31,16 @@ export type LeadSource = 'LinkedIn' | 'Cold Inbound' | 'Referral' | 'Website' | 
 
 export type LeadResponseStatus = 'none' | 'interested' | 'later' | 'not_interested';
 
+export type LeadAdsAudit = {
+  loadTimeSec?: number;
+  isFastUnder3s?: boolean;
+  hasConversionTracking?: boolean;
+  hasRemarketing?: boolean;
+  isMobileFriendly?: boolean;
+  isKeywordRelevant?: boolean;
+  landingPageType?: 'Dedicated Landing Page' | 'Home Page' | string;
+};
+
 export type Lead = {
   id: string;
   name: string;
@@ -47,6 +57,7 @@ export type Lead = {
   city?: string;
   instagram?: string;
   facebookPage?: string;
+  adsAudit?: LeadAdsAudit;
   source: LeadSource;
   niche?: string;
   currentStage: CadenceStageNumber;
