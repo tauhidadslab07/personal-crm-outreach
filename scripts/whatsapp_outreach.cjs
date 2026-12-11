@@ -343,7 +343,7 @@ class CRMDatabase {
     if (!fs.existsSync(this.filePath)) {
       return false;
     }
-    const text = fs.readFileSync(this.filePath, 'utf-8');
+    const text = fs.readFileSync(this.filePath, 'utf-8').replace(/^\uFEFF/, '');
     this.rawJson = JSON.parse(text);
     this.leads = this.rawJson.data.leads || [];
     this.stages = this.rawJson.data.stages || [];
