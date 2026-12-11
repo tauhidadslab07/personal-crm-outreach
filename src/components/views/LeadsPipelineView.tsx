@@ -94,6 +94,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterCountry, setFilterCountry] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('all');
+  const [filterExactDate, setFilterExactDate] = useState<string>('');
   const [filterWarmth, setFilterWarmth] = useState<string>('all');
   const [filterWebsiteOnly, setFilterWebsiteOnly] = useState<boolean>(false);
   const [queueStatusFilter, setQueueStatusFilter] = useState<'all' | 'pool' | 'queued' | 'in_cadence'>('all');
@@ -276,8 +277,11 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
         }
       }
 
-      // Date registered filter
-      if (filterDate !== 'all') {
+      // Exact date or range filter
+      if (filterExactDate) {
+        const createdDate = (lead.createdAt || lead.updatedAt || '').split('T')[0];
+        if (createdDate !== filterExactDate) return false;
+      } else if (filterDate !== 'all') {
         const createdDate = (lead.createdAt || lead.updatedAt || '').split('T')[0];
         if (filterDate === 'today' && createdDate !== today) return false;
         if (filterDate === 'yesterday' && createdDate !== addDays(today, -1)) return false;
@@ -294,7 +298,18 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
 
       return true;
     });
-  }, [leads, stages, searchQuery, filterStage, filterStatus, filterCountry, selectedNicheFilter, filterDate, filterWarmth, duplicateLeadIds, queueStatusFilter, filterWebsiteOnly]);
+  }, [leads, stages, searchQuery, filterStage, filterStatus, filterCountry, selectedNicheFilter, filterDate, filterExactDate, filterWarmth, duplicateLeadIds, queueStatusFilter, filterWebsiteOnly]);
+
+  const availableNicheOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const n of niches) {
+      if (n.name?.trim()) set.add(n.name.trim());
+    }
+    for (const l of leads) {
+      if (l.niche?.trim()) set.add(l.niche.trim());
+    }
+    return Array.from(set);
+  }, [niches, leads]);
 
   const isAllSelected =
     filteredLeads.length > 0 && filteredLeads.every((l) => selectedLeadIds.has(l.id));
@@ -645,24 +660,54 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
         <select
           value={selectedNicheFilter}
           onChange={(e) => setSelectedNicheFilter(e.target.value)}
-          className="flex-1 min-w-[120px] sm:flex-initial rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 focus:outline-none font-medium"
+          className="flex-1 min-w-[140px] sm:flex-initial rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 focus:outline-none font-medium"
         >
-          <option value="all">All Niches</option>
-          {niches.map((n) => (
-            <option key={n.id} value={n.name}>
-              {n.name}
+          <option value="all">All Niches ({leads.length})</option>
+          {availableNicheOptions.map((nicheName) => (
+            <option key={nicheName} value={nicheName}>
+              {nicheName}
             </option>
           ))}
         </select>
 
-        {/* Date Filter */}
+        {/* Exact Date Picker + Collected Count */}
+        <div className="flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-950/25 px-2.5 py-1 text-xs">
+          <span className="text-[11px] font-bold text-cyan-300">Date:</span>
+          <input
+            type="date"
+            value={filterExactDate}
+            onChange={(e) => {
+              setFilterExactDate(e.target.value);
+              if (e.target.value) setFilterDate('all');
+            }}
+            className="bg-transparent text-xs text-zinc-100 focus:outline-none cursor-pointer"
+          />
+          {filterExactDate && (
+            <button
+              type="button"
+              onClick={() => setFilterExactDate('')}
+              className="text-[10px] text-zinc-400 hover:text-white cursor-pointer"
+              title="Clear date filter"
+            >
+              ✕
+            </button>
+          )}
+          <span className="ml-1 rounded-lg bg-cyan-500/20 px-2 py-0.5 text-[10px] font-mono font-bold text-cyan-200">
+            {filterExactDate ? `${filteredLeads.length} collected` : `Total: ${filteredLeads.length}`}
+          </span>
+        </div>
+
+        {/* Date Range Filter */}
         <select
           value={filterDate}
-          onChange={(e) => setFilterDate(e.target.value)}
+          onChange={(e) => {
+            setFilterDate(e.target.value);
+            if (e.target.value !== 'all') setFilterExactDate('');
+          }}
           className="flex-1 min-w-[130px] sm:flex-initial rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 focus:outline-none font-medium"
         >
           <option value="all">📅 All Dates</option>
-          <option value="today">📅 Registered Today</option>
+          <option value="today">📅 Collected Today</option>
           <option value="yesterday">📅 Yesterday</option>
           <option value="7d">📅 Last 7 Days</option>
           <option value="15d">📅 Last 15 Days</option>
@@ -1130,12 +1175,14 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                       )}
                     </button>
                   </th>
-                  <th className="px-4 py-3">Lead &amp; Company</th>
-                  <th className="px-4 py-3">Website Domain</th>
-                  <th className="px-4 py-3">Short Report</th>
-                  <th className="px-4 py-3">Target Niche</th>
-                  <th className="px-4 py-3">Country &amp; Flag</th>
-                  <th className="px-4 py-3">WhatsApp Click-to-Chat</th>
+                  <th className="px-4 py-3">1. Website Domain</th>
+                  <th className="px-4 py-3">2. Report (Problems)</th>
+                  <th className="px-4 py-3">3. Niches</th>
+                  <th className="px-4 py-3">4. WhatsApp Number</th>
+                  <th className="px-4 py-3">5. Facebook Page</th>
+                  <th className="px-4 py-3">6. Instagram</th>
+                  <th className="px-4 py-3">7. Email</th>
+                  <th className="px-4 py-3">8. Country</th>
                   <th className="px-4 py-3">Queue &amp; Cadence</th>
                   <th className="px-4 py-3">Message Status</th>
                   <th className="px-4 py-3">Pipeline Status</th>
@@ -1168,55 +1215,24 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                       </button>
                     </td>
 
+                    {/* 1. Website Domain ONLY */}
                     <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-zinc-100 text-sm">{lead.name}</span>
-                        {duplicateLeadIds.has(lead.id) && (
-                          <span className="rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 text-[9px] font-bold flex items-center gap-1 shrink-0">
-                            <ShieldAlert className="h-3 w-3" /> Duplicate
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        {lead.company && (
-                          <span className="text-zinc-300 font-medium text-xs">{lead.company}</span>
-                        )}
-                        {lead.createdAt && (
-                          <span className="text-[10px] text-zinc-500 font-mono">
-                            📅 {lead.createdAt.split('T')[0]}
-                          </span>
-                        )}
-                      </div>
-                      {lead.notes && (
-                        <p className="text-[11px] text-zinc-400 italic line-clamp-1 mt-1 flex items-center gap-1">
-                          <FileEdit className="h-3 w-3 text-emerald-400 shrink-0" />
-                          <span>{lead.notes}</span>
-                        </p>
-                      )}
+                      <DomainBadge
+                        leadId={lead.id}
+                        website={lead.website}
+                        leadName={lead.name}
+                      />
                     </td>
 
-                    {/* Dedicated & Visual Website Domain Column */}
-                    <td className="px-4 py-3.5">
-                      <div className="space-y-1.5">
-                        <DomainBadge
-                          leadId={lead.id}
-                          website={lead.website}
-                          email={lead.email}
-                          leadName={lead.name}
-                        />
-                        <LeadMetaBadges lead={lead} />
-                      </div>
-                    </td>
-
-                    {/* Dedicated Short Report Column */}
-                    <td className="px-4 py-3.5 max-w-[230px]">
+                    {/* 2. Report (Problems / Short Report) */}
+                    <td className="px-4 py-3.5 max-w-[240px]">
                       {editingReportLeadId === lead.id ? (
                         <div className="space-y-1.5">
                           <textarea
                             rows={2}
                             value={tempReportText}
                             onChange={(e) => setTempReportText(e.target.value)}
-                            placeholder="Write short report..."
+                            placeholder="Write problems / short report..."
                             className="w-full rounded-lg bg-zinc-950 border border-cyan-500/50 px-2 py-1 text-[11px] text-zinc-100 focus:outline-none"
                             autoFocus
                           />
@@ -1242,8 +1258,8 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                         </div>
                       ) : (
                         <div className="group flex items-start justify-between gap-1.5">
-                          <p className={`text-[11px] leading-snug line-clamp-2 ${lead.shortReport ? 'text-zinc-200' : 'text-zinc-500 italic'}`}>
-                            {lead.shortReport || 'Add short report...'}
+                          <p className={`text-[11px] leading-snug line-clamp-3 ${lead.shortReport || lead.notes ? 'text-zinc-200' : 'text-zinc-500 italic'}`}>
+                            {lead.shortReport || lead.notes || 'Add report...'}
                           </p>
                           <button
                             type="button"
@@ -1260,7 +1276,7 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                       )}
                     </td>
 
-                    {/* Dedicated Niche Dropdown Selector: Agency vs Developer */}
+                    {/* 3. Niches */}
                     <td className="px-4 py-3.5">
                       <NicheDropdown
                         leadId={lead.id}
@@ -1274,19 +1290,10 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                       />
                     </td>
 
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-col gap-1.5">
-                        <CountryBadge country={lead} size="sm" showName={true} />
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <ProspectTimeBadge isoCode={lead.isoCode} />
-                          <LeadWarmthBadge lead={lead} stages={stages} />
-                        </div>
-                      </div>
-                    </td>
-
+                    {/* 4. WhatsApp Number */}
                     <td className="px-4 py-3.5">
                       <PhoneBadge
-                        phone={lead.phoneRaw}
+                        phone={lead.whatsappNumber || lead.phoneRaw}
                         sanitizedPhone={lead.phoneSanitized}
                         flagEmoji={lead.flagEmoji}
                         isoCode={lead.isoCode}
@@ -1297,6 +1304,60 @@ export const LeadsPipelineView: React.FC<LeadsPipelineViewProps> = ({
                           }
                         }}
                       />
+                    </td>
+
+                    {/* 5. Facebook Page */}
+                    <td className="px-4 py-3.5">
+                      {lead.facebookPage ? (
+                        <a
+                          href={lead.facebookPage.startsWith('http') ? lead.facebookPage : `https://${lead.facebookPage}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-blue-500/15 border border-blue-500/30 px-2.5 py-1 text-[11px] font-semibold text-blue-300 hover:bg-blue-500/25 transition whitespace-nowrap"
+                        >
+                          <span>Facebook</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <span className="text-zinc-600 text-xs">-</span>
+                      )}
+                    </td>
+
+                    {/* 6. Instagram */}
+                    <td className="px-4 py-3.5">
+                      {lead.instagram ? (
+                        <a
+                          href={lead.instagram.startsWith('http') ? lead.instagram : `https://${lead.instagram}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-pink-500/15 border border-pink-500/30 px-2.5 py-1 text-[11px] font-semibold text-pink-300 hover:bg-pink-500/25 transition whitespace-nowrap"
+                        >
+                          <span>Instagram</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <span className="text-zinc-600 text-xs">-</span>
+                      )}
+                    </td>
+
+                    {/* 7. Email */}
+                    <td className="px-4 py-3.5">
+                      {lead.email ? (
+                        <a
+                          href={`mailto:${lead.email}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-300 hover:underline max-w-[180px] truncate"
+                          title={lead.email}
+                        >
+                          <span>{lead.email}</span>
+                        </a>
+                      ) : (
+                        <span className="text-zinc-600 text-xs">-</span>
+                      )}
+                    </td>
+
+                    {/* 8. Country */}
+                    <td className="px-4 py-3.5">
+                      <CountryBadge country={lead} size="sm" showName={true} />
                     </td>
 
                     <td className="px-4 py-3.5">

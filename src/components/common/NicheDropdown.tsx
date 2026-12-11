@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useCRMStore } from '@/lib/store';
-import { Building2, Code, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 interface NicheDropdownProps {
   leadId: string;
@@ -15,15 +15,30 @@ interface NicheDropdownProps {
 
 export const NicheDropdown: React.FC<NicheDropdownProps> = ({
   leadId,
-  leadName,
-  currentNiche = 'Website Development Agency',
+  currentNiche = 'Car Coating Service',
   size = 'md',
   className = '',
   onChange,
 }) => {
   const updateLead = useCRMStore((s) => s.updateLead);
+  const niches = useCRMStore((s) => s.niches) || [];
 
-  const isAgency = currentNiche === 'Website Development Agency';
+  const options = useMemo(() => {
+    const set = new Set<string>();
+    if (currentNiche && currentNiche.trim()) set.add(currentNiche.trim());
+    for (const n of niches) {
+      if (n.name?.trim()) set.add(n.name.trim());
+    }
+    set.add('Car Coating Service');
+    set.add('Auto Detailing & Car Coating Studios');
+    set.add('General');
+    return Array.from(set);
+  }, [currentNiche, niches]);
+
+  const resolvedValue = currentNiche?.trim() || options[0] || 'Car Coating Service';
+  const isCarCoating =
+    resolvedValue.toLowerCase().includes('coating') ||
+    resolvedValue.toLowerCase().includes('detailing');
 
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
@@ -38,23 +53,22 @@ export const NicheDropdown: React.FC<NicheDropdownProps> = ({
   return (
     <div className={`relative inline-flex items-center ${className}`}>
       <select
-        value={currentNiche || 'Website Development Agency'}
+        value={resolvedValue}
         onChange={handleChange}
-        title="Select Target Niche (Website Development Agency vs Website Developer)"
+        title="Select Target Niche"
         className={`appearance-none font-bold rounded-xl border transition-all cursor-pointer focus:outline-none focus:ring-1 pr-6 ${
           isSmall ? 'text-[10px] py-0.5 pl-2' : 'text-xs py-1 pl-2.5'
         } ${
-          isAgency
-            ? 'bg-cyan-950/60 border-cyan-500/40 text-cyan-300 hover:border-cyan-400 hover:bg-cyan-900/40 focus:ring-cyan-500'
-            : 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300 hover:border-emerald-400 hover:bg-emerald-900/40 focus:ring-emerald-500'
+          isCarCoating
+            ? 'bg-amber-950/50 border-amber-500/40 text-amber-300 hover:border-amber-400 hover:bg-amber-900/40 focus:ring-amber-500'
+            : 'bg-cyan-950/60 border-cyan-500/40 text-cyan-300 hover:border-cyan-400 hover:bg-cyan-900/40 focus:ring-cyan-500'
         }`}
       >
-        <option value="Website Development Agency" className="bg-zinc-900 text-cyan-300 font-bold py-1">
-          🏢 Website Development Agency
-        </option>
-        <option value="Website Developer" className="bg-zinc-900 text-emerald-300 font-bold py-1">
-          💻 Website Developer
-        </option>
+        {options.map((opt) => (
+          <option key={opt} value={opt} className="bg-zinc-900 text-zinc-100 font-bold py-1">
+            {opt}
+          </option>
+        ))}
       </select>
       <div className="pointer-events-none absolute right-1.5 flex items-center text-zinc-400">
         <ChevronDown className={isSmall ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
