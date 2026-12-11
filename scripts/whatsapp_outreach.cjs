@@ -186,10 +186,11 @@ const CAR_COATING_TEMPLATES = {
   },
   3: (lead) => {
     const name = lead.name || lead.company || 'Team';
-    return `Hey ${name}, I spent 60 seconds reviewing your ad landing flow and recorded a quick 90-sec breakdown showing 2 tweaks (mobile speed + PPF/Coating quote flow) that can cut wasted Dubai ad spend without increasing budget.\n\nMind if I send the video over?`;
+    return `Hey ${name}, I spent 60 seconds reviewing your ad landing flow and recorded a quick 90-sec breakdown showing the exact 2 tweaks we use for detailing studios to cut wasted Dubai ad spend by 30%+ (mobile speed + PPF/Coating quote flow).\n\nMind if I send the video over?`;
   },
-  4: () => {
-    return `No worries if you're busy or not big on video links!\n\nBasically, sending ad clicks to a simple 'Get Ceramic/PPF Quote on WhatsApp' page instead of the general homepage usually cuts wasted ad spend in Dubai by 30%+.\n\nJust thought I'd share in case it helps your studio!`;
+  4: (lead) => {
+    const biz = lead.company || lead.name || 'your studio';
+    return `No worries if you're busy or not big on video links!\n\nBasically, sending ad clicks to a simple 'Get Ceramic/PPF Quote on WhatsApp' page with proper conversion tracking usually cuts wasted ad spend in Dubai by 30%+.\n\nHappy to map out the exact setup for ${biz} on a quick 10-min call for free — just let me know if you'd like to see it!`;
   },
   5: (lead) => {
     const name = lead.name || lead.company || 'Team';
