@@ -1526,7 +1526,6 @@ export const useCRMStore = create<CRMState>()(
             leadsPurgedV1: true,
             nichesPurgedV1: true,
             templatesPurgedV1: true,
-          templatesCarCoatingV1: true,
             templatesCarCoatingV1: true,
             meetings: persistedState?.meetings || [],
             projects: persistedState?.projects || [],
