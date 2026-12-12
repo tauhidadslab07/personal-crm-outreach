@@ -3,9 +3,13 @@ import { NextRequest, NextResponse } from 'next/server';
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '9160899537:AAEfztioL4NVG8c_RRUHYscLCcBGK2kAVIA';
 const TELEGRAM_API = `https://api.telegram.org/bot${BOT_TOKEN}`;
 
-async function sendTelegramMessage(chatId: number | string, text: string, replyMarkup?: any) {
+async function sendTelegramMessage(
+  chatId: number | string,
+  text: string,
+  replyMarkup?: Record<string, unknown>
+) {
   try {
-    const payload: any = {
+    const payload: Record<string, unknown> = {
       chat_id: chatId,
       text,
       parse_mode: 'HTML',
@@ -50,6 +54,7 @@ export async function POST(req: NextRequest) {
 <b>কমান্ডসমূহ:</b>
 📱 /status — আজকের ফেসবুক ও লিঙ্কডইন পোস্ট স্ট্যাটাস ও লাইভ লিঙ্ক
 🤖 /agent — Lead Hunter এজেন্ট এখন কী করছে ও আজকের কাজের তালিকা
+🎯 /hunt_now — আজকের Lead Hunter ক্লাউডে রান করা
 📊 /crm — নেক্সাস সিআরএম-এর আজকের কাজের সারসংক্ষেপ
 🚀 /post_now — ক্লাউড অটো-পোস্ট ইঞ্জিন ট্রিগার করা
 ℹ️ /help — সাহায্য ও ব্যবহারের নির্দেশিকা
@@ -59,8 +64,8 @@ export async function POST(req: NextRequest) {
       const keyboard = {
         keyboard: [
           [{ text: '🤖 Agent Status' }, { text: '📱 Check Post Status' }],
-          [{ text: '📊 CRM Daily Report' }, { text: '🚀 Trigger Post' }],
-          [{ text: '🌐 Open Nexus CRM' }],
+          [{ text: '🎯 Hunt Leads Now' }, { text: '📊 CRM Daily Report' }],
+          [{ text: '🚀 Trigger Post' }, { text: '🌐 Open Nexus CRM' }],
         ],
         resize_keyboard: true,
       };
@@ -135,8 +140,9 @@ ${
           : undefined;
 
         await sendTelegramMessage(chatId, statusText, inlineButtons);
-      } catch (err: any) {
-        await sendTelegramMessage(chatId, `⚠️ ডেটা ফেচ করতে সমস্যা হয়েছে: ${err.message}`);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        await sendTelegramMessage(chatId, `⚠️ ডেটা ফেচ করতে সমস্যা হয়েছে: ${message}`);
       }
       return NextResponse.json({ ok: true });
     }
@@ -177,12 +183,25 @@ ${
         const bdNow = new Date(Date.now() + 6 * 60 * 60 * 1000);
         const todayBD = bdNow.toISOString().slice(0, 10);
 
-        const allLeads: any[] = Array.isArray(huntedData.leads) ? huntedData.leads : [];
+        const allLeads: Array<{
+          name?: string;
+          whatsappNumber?: string;
+          phone?: string;
+          huntedDateBD?: string;
+          huntedAt?: string;
+        }> = Array.isArray(huntedData.leads) ? huntedData.leads : [];
         const todayLeads = allLeads.filter(
           (l) => (l.huntedDateBD || (l.huntedAt ? l.huntedAt.slice(0, 10) : '')) === todayBD
         );
 
-        const allHistory: any[] = Array.isArray(stateData.history) ? stateData.history : [];
+        const allHistory: Array<{
+          date?: string;
+          timestamp?: string;
+          status?: string;
+          details?: string;
+          action?: string;
+          count?: number;
+        }> = Array.isArray(stateData.history) ? stateData.history : [];
         const todayHistory = allHistory.filter(
           (h) => (h.date || (h.timestamp ? h.timestamp.slice(0, 10) : '')) === todayBD
         );
@@ -224,8 +243,9 @@ ${
             [{ text: '🌐 Open AI Agent & Leads', url: 'https://personal-crm-outreach-k9nr.vercel.app' }],
           ],
         });
-      } catch (err: any) {
-        await sendTelegramMessage(chatId, `⚠️ এজেন্ট স্ট্যাটাস আনতে সমস্যা হয়েছে: ${err.message}`);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        await sendTelegramMessage(chatId, `⚠️ এজেন্ট স্ট্যাটাস আনতে সমস্যা হয়েছে: ${message}`);
       }
       return NextResponse.json({ ok: true });
     }
@@ -261,6 +281,51 @@ ${
       return NextResponse.json({ ok: true });
     }
 
+    // Handle /hunt_now or "🎯 Hunt Leads Now"
+    if (text === '/hunt_now' || text === '🎯 Hunt Leads Now') {
+      try {
+        const baseUrl = req.nextUrl.origin;
+        const cronRes = await fetch(`${baseUrl}/api/cron/lead-hunter`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ force: false }),
+        });
+        const cronData = await cronRes.json();
+
+        if (cronData.status === 'triggered') {
+          await sendTelegramMessage(
+            chatId,
+            `🎯 <b>Lead Hunter ক্লাউডে চালু হয়েছে!</b>\n📅 তারিখ: ${cronData.todayBD}\n⏳ কয়েক মিনিটের মধ্যেই ১০টি লিড কালেক্ট হয়ে CRM ও Telegram-এ চলে আসবে।`
+          );
+        } else if (cronData.status === 'already_completed') {
+          await sendTelegramMessage(
+            chatId,
+            `✅ আজকের (${cronData.todayBD}) টার্গেট ইতিমধ্যেই পূরণ হয়েছে (${cronData.todayCount}/10 টি লিড সংগৃহীত)।`
+          );
+        } else if (cronData.status === 'already_running') {
+          await sendTelegramMessage(
+            chatId,
+            `🟢 Lead Hunter ইতিমধ্যেই ক্লাউডে চলছে (${cronData.todayBD})। শেষ হলে অটোমেটিক রিপোর্ট পাবেন।`
+          );
+        } else {
+          const url =
+            cronData.manualDispatchUrl ||
+            'https://github.com/tauhidadslab07/personal-crm-outreach/actions/workflows/lead-hunter-24-7.yml';
+          await sendTelegramMessage(
+            chatId,
+            `🎯 <b>Lead Hunter রান করতে নিচের বাটনে চাপুন:</b>\n\n(অটো-ট্রিগারের জন্য Vercel-এ <code>GITHUB_TOKEN</code> সেট থাকলে ১-ক্লিকেই সরাসরি চালু হবে।)`,
+            {
+              inline_keyboard: [[{ text: '⚡ Run Lead Hunter on GitHub', url }]],
+            }
+          );
+        }
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        await sendTelegramMessage(chatId, `⚠️ Lead Hunter ট্রিগার করতে সমস্যা হয়েছে: ${message}`);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     // Handle /post_now or "🚀 Trigger Post"
     if (text === '/post_now' || text === '🚀 Trigger Post') {
       const dispatchText = `🚀 <b>Cloud Auto-Post Engine ট্রিগার</b>
@@ -292,15 +357,17 @@ ${
 আপনি নিচের বাটনগুলো চেপে অথবা সরাসরি কমান্ড পাঠিয়ে সিস্টেম পরিচালনা করতে পারেন:
 • /status — আজকের পোস্টের লাইভ লিংক ও স্ট্যাটাস
 • /agent — Lead Hunter এজেন্ট এখন কী করছে ও আজকের কাজের তালিকা
+• /hunt_now — আজকের Lead Hunter ক্লাউডে চালু করা
 • /crm — সিআরএম-এর রিয়েল-টাইম তথ্য
 • /post_now — ক্লাউড থেকে তাৎক্ষণিক পোস্ট রান করা
 • /start — মেনু রিলোড করা`;
 
     await sendTelegramMessage(chatId, defaultHelpText);
     return NextResponse.json({ ok: true });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
     console.error('Telegram Webhook error:', err);
-    return NextResponse.json({ ok: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
 
