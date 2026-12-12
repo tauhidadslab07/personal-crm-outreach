@@ -1413,7 +1413,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-3">
                 {revivableLeads.map((lead) => {
                   const daysInactive = getDaysAgo(lead.updatedAt || lead.createdAt);
                   const activeAngleId = selectedRevivalAngle[lead.id] || WIN_BACK_TEMPLATES[0].id;
@@ -1609,7 +1609,7 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-3">
             {filteredStages.map((stage) => {
               const lead = activeLeadMap.get(stage.leadId)!;
               const isLate = isOverdue(stage.scheduledDate);
