@@ -27,9 +27,9 @@ async function fetchGitHubJson(repo: string, branch: string, filePath: string) {
     }
   } catch {}
 
-  // Fallback to raw.githubusercontent.com
+  // Fallback to raw.githubusercontent.com (with cache-busting query)
   try {
-    const rawUrl = `https://raw.githubusercontent.com/${repo}/${branch}/${filePath}`;
+    const rawUrl = `https://raw.githubusercontent.com/${repo}/${branch}/${filePath}?t=${Date.now()}`;
     const rawRes = await fetch(rawUrl, { cache: 'no-store' });
     if (rawRes.ok) {
       return { data: await rawRes.json(), source: 'github_raw' };

@@ -162,6 +162,17 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
     // Auto-sync social automation posts from GitHub on load
     handleSyncSocialAutomation(false);
 
+    // Auto-sync 24/7 Lead Hunter leads into Leads Pool on load
+    fetch('/api/hunter-sync', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        const rawLeads = d?.huntedLeads?.leads;
+        if (d?.success && Array.isArray(rawLeads) && rawLeads.length > 0) {
+          useCRMStore.getState().mergeHuntedLeads(rawLeads);
+        }
+      })
+      .catch(() => {});
+
     // Pull Seen/Replied updates from disk first, then sync browser state back to disk
     let isCancelled = false;
     const syncWithDisk = async () => {

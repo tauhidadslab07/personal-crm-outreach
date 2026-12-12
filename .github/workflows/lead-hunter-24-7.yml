@@ -2,8 +2,12 @@ name: 24/7 WhatsApp Lead Hunter & 9 AM Report
 
 on:
   schedule:
-    # 02:30 UTC = 08:30 AM Bangladesh Time (UTC+6) — finishes before 9:00 AM every day
-    - cron: '30 2 * * *'
+    # Multiple daily triggers (02:15, 02:45, 03:15, 06:00 UTC = 8:15 AM, 8:45 AM, 9:15 AM, 12:00 PM BD)
+    # Script exits immediately if 10 leads were already collected today (0 wasted credits).
+    - cron: '15 2 * * *'
+    - cron: '45 2 * * *'
+    - cron: '15 3 * * *'
+    - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -39,5 +43,5 @@ jobs:
           git config user.name "Nexus Lead Hunter Bot"
           git config user.email "bot@nexus-crm.local"
           git add hunted_leads.json outreach_state.json
-          git diff --staged --quiet || git commit -m "chore(hunter): 9 AM daily 10-lead hunt & report"
+          git diff --staged --quiet || git commit -m "chore(hunter): daily 10-lead hunt & report"
           git push

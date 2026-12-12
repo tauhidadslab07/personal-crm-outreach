@@ -803,12 +803,20 @@ async function runCycle(options) {
   const requireAds = Boolean(config.requireGoogleAdsActive);
   const adsRegion = config.adsTransparencyRegion || 'AE';
   const dateBD = getBDDateISO();
+  const alreadyCollectedToday = huntedStore.leads.filter((l) => l.huntedDateBD === dateBD).length;
+  const remainingQuotaToday = Math.max(0, dailyLimit - alreadyCollectedToday);
   const newlyCollectedLeads = [];
+
+  if (!isSyncOnly && !isDryRun && !customQuery && remainingQuotaToday <= 0) {
+    console.log(`\n✅ Already collected ${alreadyCollectedToday}/${dailyLimit} leads for ${dateBD}. Skipping duplicate run (0 API credits used).`);
+    return;
+  }
 
   // Step 1: Hunt new leads unless --sync-only or --dry-run
   if (!isSyncOnly && !isDryRun) {
+    const effectiveLimit = customQuery ? dailyLimit : remainingQuotaToday;
     const targets = customQuery
-      ? [{ query: customQuery, niche: customNiche || 'Car Coating Service', maxLeadsPerRun: requireAds ? 30 : dailyLimit }]
+      ? [{ query: customQuery, niche: customNiche || 'Car Coating Service', maxLeadsPerRun: requireAds ? 30 : effectiveLimit }]
       : config.targets || [];
 
     // Open single browser for Google Ads Transparency verification if enabled
@@ -826,13 +834,13 @@ async function runCycle(options) {
 
     try {
       for (const target of targets) {
-        if (newlyCollectedLeads.length >= dailyLimit) break;
+        if (newlyCollectedLeads.length >= effectiveLimit) break;
 
         const sourceType = target.sourceType || 'google_maps';
-        const remaining = dailyLimit - newlyCollectedLeads.length;
+        const remaining = effectiveLimit - newlyCollectedLeads.length;
         const scopedTarget = {
           ...target,
-          maxLeadsPerRun: requireAds ? target.maxLeadsPerRun || 30 : Math.min(target.maxLeadsPerRun || dailyLimit, remaining),
+          maxLeadsPerRun: requireAds ? target.maxLeadsPerRun || 30 : Math.min(target.maxLeadsPerRun || effectiveLimit, remaining),
         };
 
         let found = [];
@@ -848,7 +856,7 @@ async function runCycle(options) {
         }
 
         for (const lead of found) {
-          if (newlyCollectedLeads.length >= dailyLimit) break;
+          if (newlyCollectedLeads.length >= effectiveLimit) break;
 
           const digits = normalizePhoneDigits(lead.phone);
           if (!digits || digits.length < 8 || existingPhones.has(digits)) continue;
