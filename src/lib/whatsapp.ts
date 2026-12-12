@@ -7,7 +7,66 @@ export const BD_DEVELOPER_TEMPLATES: CadenceTemplate[] = [];
 
 export const GENERAL_ENGLISH_TEMPLATES: CadenceTemplate[] = [];
 
-export const DEFAULT_CADENCE_TEMPLATES: CadenceTemplate[] = [];
+export const CAR_COATING_TEMPLATES: CadenceTemplate[] = [
+  {
+    id: 'car-coating-stage-0',
+    stageNumber: 0,
+    niche: 'Car Coating Service',
+    name: 'Stage 0: IG Reel Warm Touch (1st Message)',
+    content: `Hey {name}, just came across your ceramic coating reel on IG — seriously clean work!
+
+Love the attention to detail on the finish.`,
+  },
+  {
+    id: 'car-coating-stage-1',
+    stageNumber: 1,
+    niche: 'Car Coating Service',
+    name: 'Follow-up 1: Google Ads Audit Observation (Day 3)',
+    content: `Hey {name}, quick follow-up — noticed your Google Ad while researching Dubai detailing studios today.
+
+Saw that clicks go straight to your homepage instead of a dedicated Ceramic/PPF quote flow (in Dubai that usually wastes 30–40% of ad spend).`,
+  },
+  {
+    id: 'car-coating-stage-2',
+    stageNumber: 2,
+    niche: 'Car Coating Service',
+    name: 'Follow-up 2: Price-Shoppers vs Bookings Question (Day 7)',
+    content: `Hey {name}, quick question on those Google Ads — are those clicks converting into actual Ceramic/PPF bookings, or mostly price-shoppers right now?`,
+  },
+  {
+    id: 'car-coating-stage-3',
+    stageNumber: 3,
+    niche: 'Car Coating Service',
+    name: 'Follow-up 3: Proof + 90-Sec Video Offer (Day 12)',
+    content: `Hey {name}, I spent 60 seconds reviewing your ad landing flow and recorded a quick 90-sec breakdown showing the exact 2 tweaks we use for detailing studios to cut wasted Dubai ad spend by 30%+ (mobile speed + PPF/Coating quote flow).
+
+Mind if I send the video over?`,
+  },
+  {
+    id: 'car-coating-stage-4',
+    stageNumber: 4,
+    niche: 'Car Coating Service',
+    name: 'Follow-up 4: Zero-Risk Value + Free 10-Min Call (Day 18)',
+    content: `No worries if you're busy or not big on video links!
+
+Basically, sending ad clicks to a simple 'Get Ceramic/PPF Quote on WhatsApp' page with proper conversion tracking usually cuts wasted ad spend in Dubai by 30%+.
+
+Happy to map out the exact setup for {company} on a quick 10-min call for free — just let me know if you'd like to see it!`,
+  },
+  {
+    id: 'car-coating-stage-5',
+    stageNumber: 5,
+    niche: 'Car Coating Service',
+    name: 'Follow-up 5: Breakup + A-to-Z Playlist Offer (Day 25)',
+    content: `Hey {name}, I won't take up any more of your time!
+
+Before I go, I put together a complete A-to-Z playlist on how to set up and run Google Ads profitably for detailing studios — happy to drop the link anytime if you'd like it.
+
+Wishing {company} a massive month ahead and lots more luxury builds! 🙏`,
+  },
+];
+
+export const DEFAULT_CADENCE_TEMPLATES: CadenceTemplate[] = [...CAR_COATING_TEMPLATES];
 
 export const SCRIPT_VARIANTS_MAP: Record<CadenceStageNumber, ScriptVariant[]> = {
   0: [

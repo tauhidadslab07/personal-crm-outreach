@@ -35,9 +35,9 @@ export const TemplatesView: React.FC = () => {
   const [selectedNiche, setSelectedNiche] = useState<string>(availableNiches[0] || 'general');
 
   // Preview Variables
-  const [testCompany, setTestCompany] = useState<string>('Shellsoft');
-  const [testName, setTestName] = useState<string>('Tanvir');
-  const [testPhone, setTestPhone] = useState<string>('+8801700000000');
+  const [testCompany, setTestCompany] = useState<string>('Apex Detailing Dubai');
+  const [testName, setTestName] = useState<string>('Omar');
+  const [testPhone, setTestPhone] = useState<string>('+971500000000');
   const [showInterpolated, setShowInterpolated] = useState<boolean>(true);
 
   // Editing state per template ID

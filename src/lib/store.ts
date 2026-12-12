@@ -172,6 +172,7 @@ interface CRMState {
   leadsPurgedV1?: boolean;
   nichesPurgedV1?: boolean;
   templatesPurgedV1?: boolean;
+  templatesCarCoatingV1?: boolean;
   jobsMode: 'live_jsearch' | 'template_fallback';
   addJob: (jobInput: Partial<JobPost>) => JobPost;
   updateJob: (id: string, updates: Partial<JobPost>) => void;
@@ -1487,17 +1488,20 @@ export const useCRMStore = create<CRMState>()(
         leadsPurgedV1: state.leadsPurgedV1,
         nichesPurgedV1: state.nichesPurgedV1,
         templatesPurgedV1: state.templatesPurgedV1,
+        templatesCarCoatingV1: state.templatesCarCoatingV1,
       }),
       merge: (persistedState: any, currentState: CRMState) => {
         const persistedLeads: Lead[] = Array.isArray(persistedState?.leads) ? persistedState.leads : [];
         const needsLeadPurge = persistedState?.leadsPurgedV1 !== true;
         const needsNichePurge = persistedState?.nichesPurgedV1 !== true;
-        const needsTemplatePurge = persistedState?.templatesPurgedV1 !== true;
+        const needsCarCoatingTemplates = persistedState?.templatesCarCoatingV1 !== true;
 
         const persistedTemplates: CadenceTemplate[] = Array.isArray(persistedState?.templates)
           ? persistedState.templates
           : [];
-        const resolvedTemplates = needsTemplatePurge ? [] : persistedTemplates;
+        const resolvedTemplates = needsCarCoatingTemplates
+          ? DEFAULT_CADENCE_TEMPLATES
+          : persistedTemplates;
 
         const resolvedSocialPosts: SocialPost[] =
           Array.isArray(persistedState?.socialPosts) && persistedState.socialPosts.length > 0
@@ -1522,6 +1526,8 @@ export const useCRMStore = create<CRMState>()(
             leadsPurgedV1: true,
             nichesPurgedV1: true,
             templatesPurgedV1: true,
+          templatesCarCoatingV1: true,
+            templatesCarCoatingV1: true,
             meetings: persistedState?.meetings || [],
             projects: persistedState?.projects || [],
             tasks: persistedState?.tasks || [],
@@ -1548,6 +1554,7 @@ export const useCRMStore = create<CRMState>()(
           leadsPurgedV1: true,
           nichesPurgedV1: true,
           templatesPurgedV1: true,
+          templatesCarCoatingV1: true,
           templates: resolvedTemplates,
           socialPosts: resolvedSocialPosts,
           jobs: resolvedJobs,
