@@ -13,13 +13,16 @@ import {
   Bot,
   ArrowRight,
 } from 'lucide-react';
-import { SocialPost } from '@/types/crm';
+import { CadenceStage, CadenceStageNumber, SocialPost } from '@/types/crm';
 import { getTodayISO } from '@/lib/date-utils';
+
+type OutreachFilter = 'today' | '7d' | 'all';
 
 interface NoticeBoardProps {
   completedOutreach: number;
   totalOutreachGoal: number;
   overdueCount: number;
+  stages: CadenceStage[];
   socialPosts: SocialPost[];
   onOpenLeads: () => void;
 }
@@ -39,10 +42,12 @@ export const NoticeBoard: React.FC<NoticeBoardProps> = ({
   completedOutreach,
   totalOutreachGoal,
   overdueCount,
+  stages,
   socialPosts,
   onOpenLeads,
 }) => {
   const todayBD = getTodayISO();
+  const [outreachFilter, setOutreachFilter] = useState<OutreachFilter>('today');
   const [hunter, setHunter] = useState<HunterNoticeState>({
     loading: true,
     todayCount: 0,
@@ -119,6 +124,35 @@ export const NoticeBoard: React.FC<NoticeBoardProps> = ({
   const socialDoneCount = [hasGoogleAds, hasFacebookAds, hasServerSide].filter(Boolean).length;
 
   const isLeadTargetDone = hunter.todayCount >= hunter.target;
+
+  // Filter-wise Outreach & Follow-up 1..5 counts
+  const sevenDaysAgoBD = (() => {
+    const d = new Date(`${todayBD}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 6);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  const filteredSentStages = stages.filter((s) => {
+    if (!s.isSent) return false;
+    if (outreachFilter === 'all') return true;
+    const sentDay = (s.sentDate || s.scheduledDate || '').slice(0, 10);
+    if (outreachFilter === 'today') return sentDay === todayBD;
+    return sentDay >= sevenDaysAgoBD && sentDay <= todayBD;
+  });
+
+  const stageBreakdown: Array<{ stage: CadenceStageNumber; label: string; count: number }> = [
+    { stage: 0, label: 'Outreach', count: 0 },
+    { stage: 1, label: 'Follow-up 1', count: 0 },
+    { stage: 2, label: 'Follow-up 2', count: 0 },
+    { stage: 3, label: 'Follow-up 3', count: 0 },
+    { stage: 4, label: 'Follow-up 4', count: 0 },
+    { stage: 5, label: 'Follow-up 5', count: 0 },
+  ];
+
+  for (const s of filteredSentStages) {
+    const idx = stageBreakdown.findIndex((item) => item.stage === s.stageNumber);
+    if (idx !== -1) stageBreakdown[idx].count += 1;
+  }
 
   return (
     <div className="rounded-2xl border border-zinc-800/90 bg-gradient-to-br from-zinc-900/90 via-zinc-900/70 to-zinc-950 p-4 sm:p-5 shadow-xl space-y-3.5">
@@ -273,7 +307,7 @@ export const NoticeBoard: React.FC<NoticeBoardProps> = ({
           </div>
         </div>
 
-        {/* 3. Outreach & Follow-up Notice */}
+        {/* 3. Outreach & Follow-up Filter-Wise Notice */}
         <div
           className={`p-3 rounded-xl border flex items-start gap-2.5 ${
             overdueCount > 0
@@ -292,20 +326,68 @@ export const NoticeBoard: React.FC<NoticeBoardProps> = ({
               <Send className="h-4 w-4" />
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-zinc-200">আউটরিচ ও ফলো-আপ নোটিশ</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold">
-                {completedOutreach} / {totalOutreachGoal} Done
-              </span>
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-zinc-200">আউটরিচ ও ফলো-আপ</span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold">
+                  {filteredSentStages.length} Sent
+                </span>
+                {overdueCount > 0 && (
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">
+                    {overdueCount} Overdue
+                  </span>
+                )}
+              </div>
+              <div className="inline-flex items-center rounded-lg bg-zinc-950/80 border border-zinc-800 p-0.5">
+                {(
+                  [
+                    { key: 'today', label: 'Today' },
+                    { key: '7d', label: '7D' },
+                    { key: 'all', label: 'All' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setOutreachFilter(tab.key)}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                      outreachFilter === tab.key
+                        ? 'bg-violet-600 text-white'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <p className="text-[11px] text-zinc-300 mt-1 leading-relaxed">
-              {overdueCount > 0
-                ? `⚠️ ${overdueCount}টি ওভারডিউ ফলো-আপ বাকি আছে — আজকের তালিকায় অগ্রাধিকার দিয়ে পাঠান।`
-                : completedOutreach > 0
-                  ? `আজকে ${completedOutreach}টি আউটরিচ সম্পন্ন হয়েছে। সব ফলো-আপ নিয়মিত চলছে।`
-                  : `আজকে এখনো কোনো আউটরিচ পাঠানো হয়নি। নিচের কিউ থেকে WhatsApp বা Email পাঠাতে পারেন।`}
-            </p>
+
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              {stageBreakdown.map((item) => (
+                <div
+                  key={item.stage}
+                  className={`rounded-lg px-2 py-1.5 border text-center ${
+                    item.count > 0
+                      ? 'bg-violet-500/15 border-violet-500/35 text-violet-200'
+                      : 'bg-zinc-950/60 border-zinc-800/90 text-zinc-400'
+                  }`}
+                >
+                  <div className="text-sm font-black font-mono leading-tight">
+                    {item.count}
+                  </div>
+                  <div className="text-[9px] font-semibold truncate mt-0.5">
+                    {item.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {outreachFilter === 'today' && completedOutreach === 0 && totalOutreachGoal > 0 && (
+              <p className="text-[10px] text-zinc-400">
+                আজকের কিউয়ে {totalOutreachGoal}টি আউটরিচ বাকি আছে।
+              </p>
+            )}
           </div>
         </div>
 

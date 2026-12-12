@@ -15,7 +15,6 @@ import { ObjectionBusterModal } from '../modals/ObjectionBusterModal';
 import { SnoozeModal } from '../modals/SnoozeModal';
 import { SCRIPT_VARIANTS_MAP, interpolateTemplate, buildWhatsAppUrl, WIN_BACK_TEMPLATES, buildQuickMeetPitch, getPrefilledMessageForStage } from '@/lib/whatsapp';
 import { getTodayISO, isOverdue, getDaysDifferenceFromToday, formatTime12h, STAGE_TITLES, getDaysAgo, addDays } from '@/lib/date-utils';
-import { downloadDatabaseBackup, isWeeklyBackupDue } from '@/lib/backup';
 import { Lead, CadenceStage, CadenceStageNumber, KillSwitchStatus, Task, SocialPost } from '@/types/crm';
 import { SocialPostModal } from '../modals/SocialPostModal';
 import {
@@ -123,7 +122,6 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const [expandedVariantLeadId, setExpandedVariantLeadId] = useState<string | null>(null);
   const [selectedCustomScripts, setSelectedCustomScripts] = useState<Record<string, string>>({});
   const [selectedRevivalAngle, setSelectedRevivalAngle] = useState<Record<string, string>>({});
-  const [showBackupAlert, setShowBackupAlert] = useState(false);
   const [isSocialModalOpen, setIsSocialModalOpen] = useState(false);
   const [editingSocialPost, setEditingSocialPost] = useState<SocialPost | undefined>(undefined);
   const [isSyncingSocial, setIsSyncingSocial] = useState(false);
@@ -155,10 +153,6 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   };
 
   useEffect(() => {
-    if (isWeeklyBackupDue()) {
-      setShowBackupAlert(true);
-    }
-
     // Auto-sync social automation posts from GitHub on load
     handleSyncSocialAutomation(false);
 
@@ -226,22 +220,6 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
       window.removeEventListener('focus', handleFocus);
     };
   }, []);
-
-  const handleQuickBackup = () => {
-    const templates = useCRMStore.getState().templates;
-    downloadDatabaseBackup({
-      leads,
-      stages,
-      meetings,
-      projects,
-      tasks,
-      niches,
-      templates,
-    });
-    setShowBackupAlert(false);
-    setToastMessage('✓ Weekly JSON Backup downloaded safely!');
-    setTimeout(() => setToastMessage(null), 4000);
-  };
 
   const playOverdueChime = () => {
     try {
@@ -540,40 +518,12 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Weekly JSON Safety Backup Reminder Banner */}
-      {showBackupAlert && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 shadow-lg shadow-amber-950/20 animate-in fade-in">
-          <div className="flex items-center gap-2.5">
-            <Download className="h-4 w-4 text-amber-400 shrink-0" />
-            <span className="text-xs font-semibold">
-              <strong>💾 Weekly Backup Reminder:</strong> Protect your client pipeline! Click to download your weekly JSON snapshot so you never lose data if browser cache clears.
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleQuickBackup}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Download Backup Now</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowBackupAlert(false)}
-              className="text-xs text-zinc-400 hover:text-zinc-200 px-2 py-1 transition-colors cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* 1. Unified Live Notice Section */}
       <NoticeBoard
         completedOutreach={completedTodayCount}
         totalOutreachGoal={totalTodayGoal}
         overdueCount={overdueStages.length}
+        stages={stages}
         socialPosts={socialPosts}
         onOpenLeads={() => setActiveTab('leads')}
       />
