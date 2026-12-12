@@ -203,62 +203,6 @@ export const TemplatesView: React.FC = () => {
       </div>
       )}
 
-      {/* Interactive Variable Tester Bar */}
-      <div className="bg-gradient-to-r from-zinc-900/90 to-zinc-950/90 border border-zinc-800/80 p-3 sm:p-4 rounded-2xl shadow-lg space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-400" />
-            <h4 className="text-xs font-bold text-zinc-200 uppercase tracking-wider">
-              Live Preview &amp; Copy Variables
-            </h4>
-          </div>
-          <span className="text-[11px] text-zinc-500">
-            Available tags: <code className="text-emerald-400 font-mono">&#123;company&#125;</code>, <code className="text-cyan-400 font-mono">&#123;name&#125;</code>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div>
-            <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
-              Company Name (&#123;company&#125;)
-            </label>
-            <input
-              type="text"
-              value={testCompany}
-              onChange={(e) => setTestCompany(e.target.value)}
-              placeholder="e.g. Shellsoft"
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
-              Lead / Founder Name (&#123;name&#125;)
-            </label>
-            <input
-              type="text"
-              value={testName}
-              onChange={(e) => setTestName(e.target.value)}
-              placeholder="e.g. Tanvir"
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
-              Test Phone Number (for WhatsApp preview link)
-            </label>
-            <input
-              type="text"
-              value={testPhone}
-              onChange={(e) => setTestPhone(e.target.value)}
-              placeholder="e.g. +8801700000000"
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none font-mono"
-            />
-          </div>
-        </div>
-      </div>
-
       {/* Stage Cards: All 6 Stages */}
       <div className="space-y-4">
         {activeNicheTemplates.length === 0 ? (
