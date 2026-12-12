@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-11T06:39:06.527Z",
+  "lastRunAt": "2026-12-12T06:40:02.830Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,39 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 10
+    "totalSyncedToCrm": 14
   },
   "history": [
+    {
+      "timestamp": "2026-12-12T06:40:02.830Z",
+      "date": "2026-12-12",
+      "action": "TELEGRAM_REPORT",
+      "count": 4,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (4 leads)"
+    },
+    {
+      "timestamp": "2026-12-12T06:40:02.278Z",
+      "date": "2026-12-12",
+      "action": "WEBHOOK_SYNC",
+      "count": 4,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 4 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-12T06:40:01.778Z",
+      "date": "2026-12-12",
+      "action": "HUNT_CYCLE",
+      "count": 4,
+      "status": "SUCCESS",
+      "details": "Collected 4 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "Apex Detail Studio",
+        "Menzerna car care . Desert shield ppf",
+        "NVN Motorworks Dubai",
+        "Topaz Detailing Dubai | PPF - DETAILING - WINDOW TINT - CAR STORAGE |"
+      ]
+    },
     {
       "timestamp": "2026-12-11T06:39:06.527Z",
       "date": "2026-12-11",
