@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "lastUpdatedAt": "2026-12-12T06:40:02.278Z",
-  "totalHunted": 14,
+  "lastUpdatedAt": "2026-12-12T10:54:21.868Z",
+  "totalHunted": 16,
   "leads": [
     {
       "name": "System X Car Polish | Paint Protection Film (PPF) | Ceramic Coating | Wrapping | Painting in Dubai",
@@ -386,6 +386,66 @@
       "huntedDateBD": "2026-12-12",
       "syncedToCrm": true,
       "syncedAt": "2026-12-12T06:40:02.278Z"
+    },
+    {
+      "name": "SNASH Car Care in Dubai",
+      "company": "SNASH Car Care in Dubai",
+      "phone": "+971 50 506 0671",
+      "website": "https://www.snashcarsme.com/",
+      "address": "467M+XR8 - Grandeur - building No 23 - Dubai - United Arab Emirates",
+      "city": "Dubai",
+      "country": "United Arab Emirates",
+      "rating": "4.8",
+      "niche": "Car Coating Service",
+      "source": "Serper Google Maps API",
+      "notes": "Address: 467M+XR8 - Grandeur - building No 23 - Dubai - United Arab Emirates | Rating: 4.8★ (685 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=AE&domain=snashcarsme.com) | Audit: Speed: 3.9s (>3s SLOW), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Home Page",
+      "googleAdsActive": true,
+      "instagram": "https://instagram.com/snashuae",
+      "facebookPage": "https://facebook.com/snashkannur",
+      "adsAudit": {
+        "loadTimeSec": 3.9,
+        "isFastUnder3s": false,
+        "hasConversionTracking": true,
+        "hasRemarketing": true,
+        "isMobileFriendly": true,
+        "isKeywordRelevant": true,
+        "landingPageType": "Home Page"
+      },
+      "shortReport": "Gaps: Slow 3.9s (>3s) | Ads land on Home Page (No Dedicated LP) (Speed: 3.9s)",
+      "huntedDateBD": "2026-12-12",
+      "syncedToCrm": true,
+      "syncedAt": "2026-12-12T10:54:21.868Z"
+    },
+    {
+      "name": "Detailing Dynamics - PPF, Graphene, Tint",
+      "company": "Detailing Dynamics - PPF, Graphene, Tint",
+      "phone": "+971 50 612 0774",
+      "website": "https://www.dd-uae.com/",
+      "address": "Aber Complex - Unit 18 - Dubai Investment Park Second - Dubai - United Arab Emirates",
+      "city": "Dubai",
+      "country": "United Arab Emirates",
+      "rating": "4.9",
+      "niche": "Car Coating Service",
+      "source": "Serper Google Maps API",
+      "notes": "Address: Aber Complex - Unit 18 - Dubai Investment Park Second - Dubai - United Arab Emirates | Rating: 4.9★ (154 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=AE&domain=dd-uae.com) | WhatsApp Direct: +971501385774 | Audit: Speed: 0.9s (<=3s OK), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Home Page",
+      "googleAdsActive": true,
+      "email": "contact@dd-uae.com",
+      "instagram": "https://instagram.com/detailingdynamics.uae",
+      "facebookPage": "https://facebook.com/detailingdynamics.uae",
+      "whatsappNumber": "+971501385774",
+      "adsAudit": {
+        "loadTimeSec": 0.9,
+        "isFastUnder3s": true,
+        "hasConversionTracking": true,
+        "hasRemarketing": true,
+        "isMobileFriendly": true,
+        "isKeywordRelevant": true,
+        "landingPageType": "Home Page"
+      },
+      "shortReport": "Gaps: Ads land on Home Page (No Dedicated LP) (Speed: 0.9s)",
+      "huntedDateBD": "2026-12-12",
+      "syncedToCrm": true,
+      "syncedAt": "2026-12-12T10:54:21.868Z"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-12T06:40:02.830Z",
+  "lastRunAt": "2026-12-12T10:54:22.558Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,37 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 14
+    "totalSyncedToCrm": 16
   },
   "history": [
+    {
+      "timestamp": "2026-12-12T10:54:22.558Z",
+      "date": "2026-12-12",
+      "action": "TELEGRAM_REPORT",
+      "count": 2,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (2 leads)"
+    },
+    {
+      "timestamp": "2026-12-12T10:54:21.868Z",
+      "date": "2026-12-12",
+      "action": "WEBHOOK_SYNC",
+      "count": 2,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 2 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-12T10:54:21.541Z",
+      "date": "2026-12-12",
+      "action": "HUNT_CYCLE",
+      "count": 2,
+      "status": "SUCCESS",
+      "details": "Collected 2 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "SNASH Car Care in Dubai",
+        "Detailing Dynamics - PPF, Graphene, Tint"
+      ]
+    },
     {
       "timestamp": "2026-12-12T06:40:02.830Z",
       "date": "2026-12-12",
