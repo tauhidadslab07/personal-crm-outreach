@@ -902,6 +902,15 @@ async function runCycle(options) {
 
     huntedStore.totalHunted = huntedStore.leads.length;
     huntedStore.lastUpdatedAt = new Date().toISOString();
+    huntedStore.lastRunDateBD = dateBD;
+    huntedStore.lastRunCollected = newlyCollectedLeads.length;
+    huntedStore.lastRunTarget = dailyLimit;
+    huntedStore.lastRunAlert =
+      newlyCollectedLeads.length === 0
+        ? `🚨 আজকের অটো-হান্টে কোনো নতুন লিড পাওয়া যায়নি (0/${dailyLimit})! নতুন শহর বা নিশ যোগ করুন।`
+        : newlyCollectedLeads.length < dailyLimit
+          ? `⚠️ আজকে ${dailyLimit}টির মধ্যে মাত্র ${newlyCollectedLeads.length}টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।`
+          : null;
     writeJsonSafe(HUNTED_FILE, huntedStore);
     console.log(`\n📥 Newly hunted & qualified: ${newlyCollectedLeads.length}/${dailyLimit} lead(s).`);
 
