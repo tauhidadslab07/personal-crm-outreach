@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "lastUpdatedAt": "2026-12-12T10:54:21.868Z",
-  "totalHunted": 16,
+  "lastUpdatedAt": "2026-12-12T11:24:35.261Z",
+  "totalHunted": 15,
   "leads": [
     {
       "name": "System X Car Polish | Paint Protection Film (PPF) | Ceramic Coating | Wrapping | Painting in Dubai",
@@ -35,32 +35,32 @@
       "syncedAt": "2026-12-11T06:39:06.007Z"
     },
     {
-      "name": "Elite Shine Ras Al Khor",
-      "company": "Elite Shine Ras Al Khor",
-      "phone": "+971 4 397 3347",
-      "website": "http://www.eliteshineuae.com/",
-      "address": "Warehouse -1,2,5,7 - Street # 7 Street # 7 - Ras Al Khor Ind. Second - Ras Al Khor Industrial Area 2 - Dubai - United Arab Emirates",
+      "name": "Elite Shine Al Quoz - Car Detailing, Ceramic Coating, PPF & Wrapping",
+      "company": "Elite Shine Al Quoz - Car Detailing, Ceramic Coating, PPF & Wrapping",
+      "phone": "+971 55 993 4823",
+      "website": "https://www.eliteshineuae.com/eliteshine-al-quoz-branch/",
+      "address": "17A St - Al Qouz Ind.second - Al Quoz - Dubai - United Arab Emirates",
       "city": "Dubai",
       "country": "United Arab Emirates",
-      "rating": "4.5",
+      "rating": "4.9",
       "niche": "Car Coating Service",
       "source": "Serper Google Maps API",
-      "notes": "Address: Warehouse -1,2,5,7 - Street # 7 Street # 7 - Ras Al Khor Ind. Second - Ras Al Khor Industrial Area 2 - Dubai - United Arab Emirates | Rating: 4.5★ (1423 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=AE&domain=eliteshineuae.com) | WhatsApp Direct: +971565241047 | Audit: Speed: 4.7s (>3s SLOW), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Home Page",
+      "notes": "Address: 17A St - Al Qouz Ind.second - Al Quoz - Dubai - United Arab Emirates | Rating: 4.9★ (248 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=AE&domain=eliteshineuae.com) | Audit: Speed: 2.7s (<=3s OK), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Dedicated Landing Page",
       "googleAdsActive": true,
       "email": "eliteshineuae@gmail.com",
       "instagram": "https://instagram.com/eliteshinedubai",
       "facebookPage": "https://facebook.com/eliteshineuae",
-      "whatsappNumber": "+971565241047",
+      "whatsappNumber": "+971559934823",
       "adsAudit": {
-        "loadTimeSec": 4.7,
-        "isFastUnder3s": false,
+        "loadTimeSec": 2.7,
+        "isFastUnder3s": true,
         "hasConversionTracking": true,
         "hasRemarketing": true,
         "isMobileFriendly": true,
         "isKeywordRelevant": true,
-        "landingPageType": "Home Page"
+        "landingPageType": "Dedicated Landing Page"
       },
-      "shortReport": "Gaps: Slow 4.7s (>3s) | Ads land on Home Page (No Dedicated LP) (Speed: 4.7s)",
+      "shortReport": "Strong setup: Fast 2.7s, Conv. Tracking & Remarketing active, Mobile OK, Dedicated LP",
       "huntedDateBD": "2026-12-11",
       "syncedToCrm": true,
       "syncedAt": "2026-12-11T06:39:06.007Z"
@@ -121,37 +121,6 @@
         "landingPageType": "Home Page"
       },
       "shortReport": "Gaps: Ads land on Home Page (No Dedicated LP) (Speed: 0.7s)",
-      "huntedDateBD": "2026-12-11",
-      "syncedToCrm": true,
-      "syncedAt": "2026-12-11T06:39:06.007Z"
-    },
-    {
-      "name": "Elite Shine Al Quoz - Car Detailing, Ceramic Coating, PPF & Wrapping",
-      "company": "Elite Shine Al Quoz - Car Detailing, Ceramic Coating, PPF & Wrapping",
-      "phone": "+971 55 993 4823",
-      "website": "https://www.eliteshineuae.com/eliteshine-al-quoz-branch/",
-      "address": "17A St - Al Qouz Ind.second - Al Quoz - Dubai - United Arab Emirates",
-      "city": "Dubai",
-      "country": "United Arab Emirates",
-      "rating": "4.9",
-      "niche": "Car Coating Service",
-      "source": "Serper Google Maps API",
-      "notes": "Address: 17A St - Al Qouz Ind.second - Al Quoz - Dubai - United Arab Emirates | Rating: 4.9★ (248 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=AE&domain=eliteshineuae.com) | Audit: Speed: 2.7s (<=3s OK), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Dedicated Landing Page",
-      "googleAdsActive": true,
-      "email": "eliteshineuae@gmail.com",
-      "instagram": "https://instagram.com/eliteshinedubai",
-      "facebookPage": "https://facebook.com/eliteshineuae",
-      "whatsappNumber": "+971559934823",
-      "adsAudit": {
-        "loadTimeSec": 2.7,
-        "isFastUnder3s": true,
-        "hasConversionTracking": true,
-        "hasRemarketing": true,
-        "isMobileFriendly": true,
-        "isKeywordRelevant": true,
-        "landingPageType": "Dedicated Landing Page"
-      },
-      "shortReport": "Strong setup: Fast 2.7s, Conv. Tracking & Remarketing active, Mobile OK, Dedicated LP",
       "huntedDateBD": "2026-12-11",
       "syncedToCrm": true,
       "syncedAt": "2026-12-11T06:39:06.007Z"

@@ -182,6 +182,66 @@ interface CRMState {
   setLiveJobs: (liveJobs: JobPost[], mode: 'live_jsearch' | 'template_fallback') => void;
 }
 
+function normalizeLeadDomain(rawUrl?: string): string {
+  if (!rawUrl) return '';
+  try {
+    const normalized = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : `https://${rawUrl.trim()}`;
+    return new URL(normalized).hostname.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function deduplicateLeadsAndStages(leads: Lead[], stages: CadenceStage[]): { leads: Lead[]; stages: CadenceStage[] } {
+  const uniqueLeads: Lead[] = [];
+  const phoneIndex = new Map<string, number>();
+  const emailIndex = new Map<string, number>();
+  const domainIndex = new Map<string, number>();
+
+  for (const lead of leads) {
+    const phoneDigits = (lead.phoneSanitized || lead.phoneRaw || '').replace(/[^\d]/g, '');
+    const emailNorm = (lead.email || '').trim().toLowerCase();
+    const domainNorm = normalizeLeadDomain(lead.website);
+
+    let matchIdx: number | undefined;
+    if (phoneDigits.length >= 6 && phoneIndex.has(phoneDigits)) {
+      matchIdx = phoneIndex.get(phoneDigits);
+    } else if (emailNorm && emailIndex.has(emailNorm)) {
+      matchIdx = emailIndex.get(emailNorm);
+    } else if (domainNorm && domainIndex.has(domainNorm)) {
+      matchIdx = domainIndex.get(domainNorm);
+    }
+
+    if (matchIdx !== undefined) {
+      const existing = uniqueLeads[matchIdx];
+      // Merge missing fields into the primary lead
+      uniqueLeads[matchIdx] = {
+        ...existing,
+        email: existing.email || lead.email,
+        website: existing.website || lead.website,
+        whatsappNumber: existing.whatsappNumber || lead.whatsappNumber,
+        facebookPage: existing.facebookPage || lead.facebookPage,
+        instagram: existing.instagram || lead.instagram,
+        shortReport: existing.shortReport || lead.shortReport,
+        notes: existing.notes || lead.notes,
+        adsAudit: existing.adsAudit || lead.adsAudit,
+        isQueuedForToday: existing.isQueuedForToday || lead.isQueuedForToday,
+        currentStage: Math.max(existing.currentStage, lead.currentStage) as CadenceStageNumber,
+      };
+    } else {
+      const idx = uniqueLeads.length;
+      uniqueLeads.push(lead);
+      if (phoneDigits.length >= 6) phoneIndex.set(phoneDigits, idx);
+      if (emailNorm) emailIndex.set(emailNorm, idx);
+      if (domainNorm) domainIndex.set(domainNorm, idx);
+    }
+  }
+
+  const validLeadIds = new Set(uniqueLeads.map((l) => l.id));
+  const uniqueStages = stages.filter((s) => validLeadIds.has(s.leadId));
+  return { leads: uniqueLeads, stages: uniqueStages };
+}
+
 export const useCRMStore = create<CRMState>()(
   persist(
     (set, get) => ({
@@ -1284,7 +1344,13 @@ export const useCRMStore = create<CRMState>()(
         if (!Array.isArray(huntedLeads) || huntedLeads.length === 0) return 0;
         const state = get();
         const existingPhones = new Set(
-          state.leads.map((l) => (l.phoneSanitized || l.phoneRaw || '').replace(/[^\d]/g, ''))
+          state.leads.map((l) => (l.phoneSanitized || l.phoneRaw || '').replace(/[^\d]/g, '')).filter(Boolean)
+        );
+        const existingEmails = new Set(
+          state.leads.map((l) => (l.email || '').trim().toLowerCase()).filter(Boolean)
+        );
+        const existingDomains = new Set(
+          state.leads.map((l) => normalizeLeadDomain(l.website)).filter(Boolean)
         );
         const today = getTodayISO();
         const newLeads: Lead[] = [];
@@ -1297,8 +1363,16 @@ export const useCRMStore = create<CRMState>()(
           const country = parsePhoneAndDetectCountry(rawPhone);
           const sanitized = sanitizePhoneForWhatsApp(country.e164 || rawPhone);
           const digits = (sanitized || rawPhone).replace(/[^\d]/g, '');
+          const emailNorm = (raw.email || '').trim().toLowerCase();
+          const domainNorm = normalizeLeadDomain(raw.website);
+
           if (!digits || existingPhones.has(digits)) return;
+          if (emailNorm && existingEmails.has(emailNorm)) return;
+          if (domainNorm && existingDomains.has(domainNorm)) return;
+
           existingPhones.add(digits);
+          if (emailNorm) existingEmails.add(emailNorm);
+          if (domainNorm) existingDomains.add(domainNorm);
 
           const id = `lead-hunt-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 6)}`;
           const createdDate = raw.huntedDateBD || (raw.huntedAt ? raw.huntedAt.slice(0, 10) : today);
@@ -1538,6 +1612,7 @@ export const useCRMStore = create<CRMState>()(
         }
 
         const persistedStages: CadenceStage[] = Array.isArray(persistedState?.stages) ? persistedState.stages : [];
+        const deduped = deduplicateLeadsAndStages(persistedLeads, persistedStages);
 
         const resolvedNiches: Niche[] = needsNichePurge
           ? []
@@ -1548,8 +1623,8 @@ export const useCRMStore = create<CRMState>()(
         return {
           ...currentState,
           ...persistedState,
-          leads: persistedLeads,
-          stages: persistedStages,
+          leads: deduped.leads,
+          stages: deduped.stages,
           leadsPurgedV1: true,
           nichesPurgedV1: true,
           templatesPurgedV1: true,

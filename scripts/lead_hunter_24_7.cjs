@@ -799,6 +799,8 @@ async function runCycle(options) {
   console.log(`📁 Stored Leads: ${huntedStore.leads.length} in hunted_leads.json`);
 
   const existingPhones = new Set(huntedStore.leads.map((l) => normalizePhoneDigits(l.phone)));
+  const existingEmails = new Set(huntedStore.leads.map((l) => (l.email || '').trim().toLowerCase()).filter(Boolean));
+  const existingDomains = new Set(huntedStore.leads.map((l) => extractCleanDomain(l.website)).filter(Boolean));
   const dailyLimit = customLimit || config.dailyCollectLimit || 10;
   const requireAds = Boolean(config.requireGoogleAdsActive);
   const adsRegion = config.adsTransparencyRegion || 'AE';
@@ -859,7 +861,11 @@ async function runCycle(options) {
           if (newlyCollectedLeads.length >= effectiveLimit) break;
 
           const digits = normalizePhoneDigits(lead.phone);
+          const emailNorm = (lead.email || '').trim().toLowerCase();
+          const domainNorm = extractCleanDomain(lead.website);
           if (!digits || digits.length < 8 || existingPhones.has(digits)) continue;
+          if (emailNorm && existingEmails.has(emailNorm)) continue;
+          if (domainNorm && existingDomains.has(domainNorm)) continue;
 
           // Option A: Verify active Google Ads in Google Ads Transparency Center
           if (requireAds && adsPage) {
