@@ -1,0 +1,45 @@
+name: Daily Ad Updates (9 AM BD)
+
+on:
+  schedule:
+    # 9:00 AM Bangladesh Time (Asia/Dhaka = UTC+6) -> 03:00 UTC
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ad-updates-daily
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  collect-ad-updates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Collect 24h Verified Ad & Tracking Updates
+        env:
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/ad_updates_24_7.cjs
+
+      - name: Commit updated ad_updates.json
+        run: |
+          git config user.name "Nexus Ad Updates Bot"
+          git config user.email "bot@nexus-crm.local"
+          git add ad_updates.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(ad-updates): daily 9 AM verified updates"
+            git pull --rebase origin main || true
+            git push
+          fi

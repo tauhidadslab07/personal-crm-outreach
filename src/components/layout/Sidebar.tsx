@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCRMStore } from '@/lib/store';
 import { getTodayISO, isOverdue } from '@/lib/date-utils';
 import {
@@ -18,6 +18,7 @@ import {
   CheckSquare,
   MessageSquareText,
   Briefcase,
+  Newspaper,
   Bot,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
@@ -67,6 +68,36 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
   ).length;
 
   const newJobsCount = jobs.filter((j) => j.status === 'new').length;
+  const [unreadAdUpdatesCount, setUnreadAdUpdatesCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const fetchUnreadUpdates = async () => {
+      try {
+        const res = await fetch('/api/ad-updates', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (active && data.success && Array.isArray(data.updates)) {
+          const count = data.updates.filter((u: { isRead?: boolean }) => !u.isRead).length;
+          setUnreadAdUpdatesCount(count);
+        }
+      } catch {
+        // ignore transient fetch errors
+      }
+    };
+
+    fetchUnreadUpdates();
+    const interval = setInterval(fetchUnreadUpdates, 60000);
+    window.addEventListener('ad-updates-changed', fetchUnreadUpdates);
+    window.addEventListener('focus', fetchUnreadUpdates);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('ad-updates-changed', fetchUnreadUpdates);
+      window.removeEventListener('focus', fetchUnreadUpdates);
+    };
+  }, [activeTab]);
 
   const navItems = [
     {
@@ -92,6 +123,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
       icon: Briefcase,
       badge: newJobsCount > 0 ? newJobsCount : undefined,
       badgeColor: 'bg-teal-500/20 text-teal-300 border border-teal-500/30',
+    },
+    {
+      id: 'ad_updates',
+      label: 'Ad Updates',
+      shortcut: 'U',
+      icon: Newspaper,
+      badge: unreadAdUpdatesCount > 0 ? unreadAdUpdatesCount : undefined,
+      badgeColor: 'bg-amber-500/25 text-amber-300 border border-amber-500/40',
+      highlight: unreadAdUpdatesCount > 0,
     },
     {
       id: 'ai_agent',
@@ -160,6 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
+            const isHighlighted = !isActive && Boolean((item as { highlight?: boolean }).highlight);
             return (
               <button
                 key={item.id}
@@ -167,15 +208,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                   isActive
                     ? 'bg-emerald-600/15 text-emerald-400 border border-emerald-500/30 shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
+                    : isHighlighted
+                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40 shadow-sm shadow-amber-500/10 hover:bg-amber-500/20'
+                      : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <Icon
-                    className={`h-4 w-4 ${
-                      isActive ? 'text-emerald-400' : 'text-zinc-500'
-                    }`}
-                  />
+                  <div className="relative">
+                    <Icon
+                      className={`h-4 w-4 ${
+                        isActive
+                          ? 'text-emerald-400'
+                          : isHighlighted
+                            ? 'text-amber-400'
+                            : 'text-zinc-500'
+                      }`}
+                    />
+                    {isHighlighted && (
+                      <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
+                      </span>
+                    )}
+                  </div>
                   <span>{item.label}</span>
                 </div>
                 <div className="flex items-center gap-1.5">

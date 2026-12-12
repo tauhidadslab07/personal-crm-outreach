@@ -1,0 +1,16 @@
+[
+  {
+    "id": "ad-upd-2026-12-10-ucp-youtube",
+    "platform": "YouTube Ads",
+    "title": "Direct In-Ad Checkout Powered by Universal Commerce Protocol (UCP) on YouTube Ads",
+    "summary": "Google launched direct, in-ad checkout for YouTube Ads in the US on mobile devices and connected TVs using Google Pay and Universal Commerce Protocol (UCP). Viewers can purchase products pulled from Google Merchant Center feeds without leaving the video or opening external tabs.",
+    "impact": "Works with Performance Max and Demand Gen campaigns (Google Ads & DV360). Retailers remain the merchant of record, while Shopify, BigCommerce, Salesforce, and Stripe integrations simplify onboarding.",
+    "sourceName": "Google Official Blog & Search Engine Land",
+    "sourceUrl": "https://blog.google/products/ads-commerce/",
+    "publishedDate": "2026-12-10",
+    "collectedAt": "2026-12-12T17:08:00.000Z",
+    "verified": true,
+    "isRead": false,
+    "tags": ["UCP", "Google Pay", "Performance Max", "Demand Gen", "Merchant Center"]
+  }
+]

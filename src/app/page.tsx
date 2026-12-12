@@ -22,6 +22,7 @@ import { AnalyticsView } from '@/components/views/AnalyticsView';
 import { TasksView } from '@/components/views/TasksView';
 import { TemplatesView } from '@/components/views/TemplatesView';
 import { JobsView } from '@/components/views/JobsView';
+import { AdUpdatesView } from '@/components/views/AdUpdatesView';
 import { AIAgentView } from '@/components/views/AIAgentView';
 
 // Modals
@@ -159,6 +160,8 @@ function CRMContent() {
           )}
 
           {activeTab === 'jobs' && <JobsView />}
+
+          {activeTab === 'ad_updates' && <AdUpdatesView />}
 
           {activeTab === 'ai_agent' && <AIAgentView />}
 

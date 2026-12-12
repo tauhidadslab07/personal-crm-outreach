@@ -190,7 +190,30 @@ export type UserAccount = {
   lastLogin?: string;
 };
 
-export type CRMTab = 'today' | 'leads' | 'jobs' | 'ai_agent' | 'tasks' | 'niches' | 'templates' | 'meetings' | 'projects' | 'analytics' | 'users';
+export type CRMTab = 'today' | 'leads' | 'jobs' | 'ad_updates' | 'ai_agent' | 'tasks' | 'niches' | 'templates' | 'meetings' | 'projects' | 'analytics' | 'users';
+
+export type AdPlatform =
+  | 'Google Ads'
+  | 'Facebook Ads'
+  | 'Server-Side Tracking'
+  | 'YouTube Ads'
+  | 'TikTok Ads'
+  | 'Pinterest Ads';
+
+export type AdUpdate = {
+  id: string;
+  platform: AdPlatform;
+  title: string;
+  summary: string;
+  impact?: string;
+  sourceName: string;
+  sourceUrl: string;
+  publishedDate: string;
+  collectedAt: string;
+  verified: boolean;
+  isRead?: boolean;
+  tags?: string[];
+};
 
 export type JobCategory =
   | 'server_side_tracking' // Server-side Tracking, Meta CAPI, GA4 Server Container, Stape
