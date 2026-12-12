@@ -7,14 +7,12 @@ import { LeadHunterReportPanel } from './LeadHunterReportPanel';
 import {
   Bot,
   Sparkles,
-  KeyRound,
   Copy,
   CheckCircle2,
   Send,
   MessageSquare,
   Briefcase,
   ShieldAlert,
-  ExternalLink,
   RefreshCw,
   Share2,
 } from 'lucide-react';
@@ -30,7 +28,7 @@ export const AIAgentView: React.FC = () => {
   const mergeSocialPosts = useCRMStore((s) => s.mergeSocialPosts);
   const [isSyncingSocial, setIsSyncingSocial] = useState(false);
 
-  const [geminiKey, setGeminiKey] = useState(() =>
+  const [geminiKey] = useState(() =>
     typeof window !== 'undefined' ? localStorage.getItem(GEMINI_KEY_STORAGE) || '' : ''
   );
   const [hasServerKey, setHasServerKey] = useState(false);
@@ -39,7 +37,6 @@ export const AIAgentView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [output, setOutput] = useState('');
   const [copied, setCopied] = useState(false);
-  const [keySavedToast, setKeySavedToast] = useState(false);
 
   // Mode 1: Outreach
   const [selectedLeadId, setSelectedLeadId] = useState('');
@@ -129,17 +126,6 @@ export const AIAgentView: React.FC = () => {
   };
 
   const isKeyReady = hasServerKey || Boolean(geminiKey.trim());
-
-  const handleSaveKey = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!geminiKey.trim()) return;
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(GEMINI_KEY_STORAGE, geminiKey.trim());
-    }
-    setError(null);
-    setKeySavedToast(true);
-    setTimeout(() => setKeySavedToast(false), 3000);
-  };
 
   const runAgent = async (mode: SubMode, payload: Record<string, unknown>) => {
     setIsLoading(true);
@@ -249,53 +235,6 @@ export const AIAgentView: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* API Key Connect Banner */}
-      {!hasServerKey && (
-        <div className="p-4 rounded-2xl bg-zinc-900/70 border border-violet-500/30 space-y-2.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-violet-300 flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-violet-400" />
-              <span>Gemini API Key যুক্ত করুন (অথবা Vercel-এ GEMINI_API_KEY সেট করুন)</span>
-            </span>
-            <a
-              href="https://aistudio.google.com/apikey"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-cyan-400 hover:underline font-semibold"
-            >
-              <span>Get Free Gemini API Key</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          </div>
-          <form onSubmit={handleSaveKey} className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="password"
-              value={geminiKey}
-              onChange={(e) => setGeminiKey(e.target.value)}
-              placeholder="Paste your Gemini API Key (AIza...)"
-              className="flex-1 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-violet-500"
-            />
-            <button
-              type="submit"
-              className={`px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer transition inline-flex items-center justify-center gap-1.5 ${
-                keySavedToast
-                  ? 'bg-emerald-600 hover:bg-emerald-500'
-                  : 'bg-violet-600 hover:bg-violet-500'
-              }`}
-            >
-              {keySavedToast ? (
-                <>
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Key Saved!</span>
-                </>
-              ) : (
-                <span>Save Key in Browser</span>
-              )}
-            </button>
-          </form>
-        </div>
-      )}
 
       {/* Live Social Media Automation Report inside AI Agent */}
       <div className="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-3">

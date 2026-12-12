@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useCRMStore, pullEngagementFromDisk } from '@/lib/store';
-import { VelocityBar } from '../common/VelocityBar';
+import { NoticeBoard } from '../common/NoticeBoard';
 import { PhoneBadge } from '../common/PhoneBadge';
 import { CountryBadge } from '../common/CountryBadge';
 import { ProspectTimeBadge } from '../common/ProspectTimeBadge';
@@ -128,13 +128,6 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
   const [editingSocialPost, setEditingSocialPost] = useState<SocialPost | undefined>(undefined);
   const [isSyncingSocial, setIsSyncingSocial] = useState(false);
   const [copiedReport, setCopiedReport] = useState(false);
-  const [hunterAlert, setHunterAlert] = useState<{
-    message: string;
-    count: number;
-    target: number;
-    dateBD: string;
-  } | null>(null);
-  const [dismissedHunterAlert, setDismissedHunterAlert] = useState(false);
   const today = getTodayISO();
   const [selectedReportDate, setSelectedReportDate] = useState<string>(today);
   const isViewingToday = selectedReportDate === today;
@@ -168,38 +161,6 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
 
     // Auto-sync social automation posts from GitHub on load
     handleSyncSocialAutomation(false);
-
-    // Check 24/7 Lead Hunter status for Dashboard Alert Highlight
-    fetch('/api/hunter-sync', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        const hl = d?.huntedLeads;
-        if (!hl) return;
-        const leadsArr = Array.isArray(hl.leads) ? hl.leads : [];
-        const target = hl.lastRunTarget || 10;
-        const todayCount =
-          typeof hl.lastRunCollected === 'number'
-            ? hl.lastRunCollected
-            : leadsArr.filter((l: { huntedDateBD?: string; huntedAt?: string }) =>
-                (l.huntedDateBD || l.huntedAt || '').startsWith(today)
-              ).length;
-        const runDate = hl.lastRunDateBD || today;
-
-        if (hl.lastRunAlert) {
-          setHunterAlert({ message: hl.lastRunAlert, count: todayCount, target, dateBD: runDate });
-        } else if (todayCount < target) {
-          setHunterAlert({
-            message:
-              todayCount === 0
-                ? `🚨 আজকের (${runDate}) অটো-হান্টে কোনো নতুন লিড পাওয়া যায়নি (0/${target})! নতুন শহর বা নিশ সেট করুন।`
-                : `⚠️ আজকে (${runDate}) ${target}টির মধ্যে মাত্র ${todayCount}টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।`,
-            count: todayCount,
-            target,
-            dateBD: runDate,
-          });
-        }
-      })
-      .catch(() => {});
 
     // Auto-sync 24/7 Lead Hunter leads into Leads Pool on load
     fetch('/api/hunter-sync', { cache: 'no-store' })
@@ -608,11 +569,13 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
         </div>
       )}
 
-      {/* 1. Daily Velocity Progress Tracker */}
-      <VelocityBar
-        completed={completedTodayCount}
-        total={totalTodayGoal}
+      {/* 1. Unified Live Notice Section */}
+      <NoticeBoard
+        completedOutreach={completedTodayCount}
+        totalOutreachGoal={totalTodayGoal}
         overdueCount={overdueStages.length}
+        socialPosts={socialPosts}
+        onOpenLeads={() => setActiveTab('leads')}
       />
 
       {/* Overdue Follow-up Audio Alert Banner */}
@@ -691,46 +654,6 @@ export const TodaysWorkView: React.FC<TodaysWorkViewProps> = ({
         <div className="fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-2xl shadow-emerald-950/80 border border-emerald-400/40 animate-in fade-in slide-in-from-top-4">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-white" />
           <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Highlighted 24/7 Lead Hunter Alert Banner (when 0 or <10 leads found) */}
-      {hunterAlert && !dismissedHunterAlert && (
-        <div className="rounded-2xl border-2 border-amber-500/80 ring-4 ring-amber-500/15 bg-gradient-to-r from-amber-950/70 via-rose-950/40 to-zinc-900 p-4 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 shrink-0 animate-pulse">
-              <AlertTriangle className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500 text-zinc-950 animate-pulse">
-                  LEAD HUNTER NOTIFICATION
-                </span>
-                <span className="text-[11px] font-mono text-amber-300">
-                  {hunterAlert.count} / {hunterAlert.target} leads ({hunterAlert.dateBD})
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm font-bold text-amber-100 mt-1">
-                {hunterAlert.message}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('leads')}
-              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-black transition cursor-pointer"
-            >
-              Open Leads →
-            </button>
-            <button
-              type="button"
-              onClick={() => setDismissedHunterAlert(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
         </div>
       )}
 
