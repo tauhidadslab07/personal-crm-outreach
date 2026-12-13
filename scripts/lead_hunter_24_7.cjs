@@ -868,14 +868,15 @@ async function runCycle(options) {
           if (domainNorm && existingDomains.has(domainNorm)) continue;
 
           // Option A: Verify active Google Ads in Google Ads Transparency Center
+          const targetAdsRegion = target.region || adsRegion;
           if (requireAds && adsPage) {
             if (!lead.website) {
               console.log(`   ⏩ Skipped ${lead.name} (No website for Google Ads Transparency check)`);
               continue;
             }
-            const adsCheck = await checkGoogleAdsTransparency(adsPage, lead, adsRegion);
+            const adsCheck = await checkGoogleAdsTransparency(adsPage, lead, targetAdsRegion);
             if (!adsCheck.isActive) {
-              console.log(`   ⏩ Skipped ${lead.name} (No active Google Ads found in ${adsRegion})`);
+              console.log(`   ⏩ Skipped ${lead.name} (No active Google Ads found in ${targetAdsRegion})`);
               continue;
             }
             lead.googleAdsActive = true;

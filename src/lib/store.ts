@@ -1659,6 +1659,13 @@ export async function pullEngagementFromDisk(): Promise<number> {
     const diskStageMap = new Map(diskStages.map((s) => [s.id, s]));
 
     const state = useCRMStore.getState();
+
+    // If browser storage is empty while disk has leads, restore disk leads & stages instead of overwriting
+    if (state.leads.length === 0 && diskLeads.length > 0) {
+      useCRMStore.setState({ leads: diskLeads, stages: diskStages });
+      return diskLeads.length;
+    }
+
     let updatedCount = 0;
 
     const nextLeads = state.leads.map((lead) => {
