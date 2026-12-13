@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "lastUpdatedAt": "2026-12-12T11:24:35.261Z",
-  "totalHunted": 15,
+  "lastUpdatedAt": "2026-12-13T03:15:53.749Z",
+  "totalHunted": 16,
   "leads": [
     {
       "name": "System X Car Polish | Paint Protection Film (PPF) | Ceramic Coating | Wrapping | Painting in Dubai",
@@ -415,6 +415,40 @@
       "huntedDateBD": "2026-12-12",
       "syncedToCrm": true,
       "syncedAt": "2026-12-12T10:54:21.868Z"
+    },
+    {
+      "name": "Modcare | Bespoke Premium PPF & Paint Protection Specialists Dubai",
+      "company": "Modcare | Bespoke Premium PPF & Paint Protection Specialists Dubai",
+      "phone": "+971 52 127 9834",
+      "website": "http://www.modcare.ae/",
+      "address": "MAG warehouses, Al Quoz Industrial Area 2 Warehouse number S-201 - Dubai - United Arab Emirates",
+      "city": "Dubai",
+      "country": "United Arab Emirates",
+      "rating": "4.9",
+      "niche": "Car Coating Service",
+      "source": "Serper Google Maps API",
+      "notes": "Address: MAG warehouses, Al Quoz Industrial Area 2 Warehouse number S-201 - Dubai - United Arab Emirates | Rating: 4.9★ (150 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=AE&domain=modcare.ae) | Audit: Speed: 2.6s (<=3s OK), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Home Page",
+      "googleAdsActive": true,
+      "instagram": "https://instagram.com/modcare_",
+      "facebookPage": "https://facebook.com/people",
+      "whatsappNumber": "+971521279834",
+      "adsAudit": {
+        "loadTimeSec": 2.6,
+        "isFastUnder3s": true,
+        "hasConversionTracking": true,
+        "hasRemarketing": true,
+        "isMobileFriendly": true,
+        "isKeywordRelevant": true,
+        "landingPageType": "Home Page"
+      },
+      "shortReport": "Gaps: Ads land on Home Page (No Dedicated LP) (Speed: 2.6s)",
+      "huntedDateBD": "2026-12-13",
+      "syncedToCrm": true,
+      "syncedAt": "2026-12-13T03:15:53.749Z"
     }
-  ]
+  ],
+  "lastRunDateBD": "2026-12-13",
+  "lastRunCollected": 1,
+  "lastRunTarget": 10,
+  "lastRunAlert": "⚠️ আজকে 10টির মধ্যে মাত্র 1টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।"
 }

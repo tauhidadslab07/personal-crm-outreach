@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-12T10:54:22.558Z",
+  "lastRunAt": "2026-12-13T03:15:54.324Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,36 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 16
+    "totalSyncedToCrm": 17
   },
   "history": [
+    {
+      "timestamp": "2026-12-13T03:15:54.324Z",
+      "date": "2026-12-13",
+      "action": "TELEGRAM_REPORT",
+      "count": 1,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (1 leads)"
+    },
+    {
+      "timestamp": "2026-12-13T03:15:53.749Z",
+      "date": "2026-12-13",
+      "action": "WEBHOOK_SYNC",
+      "count": 1,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 1 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-13T03:15:52.726Z",
+      "date": "2026-12-13",
+      "action": "HUNT_CYCLE",
+      "count": 1,
+      "status": "SUCCESS",
+      "details": "Collected 1 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "Modcare | Bespoke Premium PPF & Paint Protection Specialists Dubai"
+      ]
+    },
     {
       "timestamp": "2026-12-12T10:54:22.558Z",
       "date": "2026-12-12",
