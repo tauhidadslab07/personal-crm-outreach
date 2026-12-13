@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdatedAt": "2026-12-13T03:15:53.749Z",
+  "lastUpdatedAt": "2026-12-13T04:13:47.553Z",
   "totalHunted": 16,
   "leads": [
     {
@@ -448,7 +448,7 @@
     }
   ],
   "lastRunDateBD": "2026-12-13",
-  "lastRunCollected": 1,
+  "lastRunCollected": 0,
   "lastRunTarget": 10,
-  "lastRunAlert": "⚠️ আজকে 10টির মধ্যে মাত্র 1টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।"
+  "lastRunAlert": "🚨 আজকের অটো-হান্টে কোনো নতুন লিড পাওয়া যায়নি (0/10)! নতুন শহর বা নিশ যোগ করুন।"
 }
