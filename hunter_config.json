@@ -16,14 +16,77 @@
     },
     {
       "sourceType": "google_maps",
-      "query": "Car Coating Service in Dubai",
+      "query": "PPF Paint Protection Film in Al Quoz Dubai",
       "city": "Dubai",
       "niche": "Car Coating Service",
       "maxLeadsPerRun": 30
     },
     {
       "sourceType": "google_maps",
-      "query": "Car Detailing & PPF in Dubai",
+      "query": "Car Detailing & Ceramic Coating Al Barsha Dubai",
+      "city": "Dubai",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Car Wrapping & PPF in Dubai",
+      "city": "Dubai",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Luxury Car Detailing Ras Al Khor Dubai",
+      "city": "Dubai",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Car Ceramic Coating Business Bay Dubai",
+      "city": "Dubai",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Car Paint Protection & Tint Jumeirah Dubai",
+      "city": "Dubai",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Auto Detailing & Ceramic Coating Deira Dubai",
+      "city": "Dubai",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Car Polishing & Graphene Coating DIP Dubai",
+      "city": "Dubai",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Car Coating & PPF Service in Abu Dhabi",
+      "city": "Abu Dhabi",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Ceramic Coating & Car Detailing in Sharjah",
+      "city": "Sharjah",
+      "niche": "Car Coating Service",
+      "maxLeadsPerRun": 30
+    },
+    {
+      "sourceType": "google_maps",
+      "query": "Auto Spa & Paint Protection Film Dubai",
       "city": "Dubai",
       "niche": "Car Coating Service",
       "maxLeadsPerRun": 30
