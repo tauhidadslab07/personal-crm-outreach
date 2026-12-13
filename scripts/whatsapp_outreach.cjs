@@ -167,13 +167,19 @@ ${company}-এর কোনো ক্লায়েন্টের জন্য
 // ----------------------------------------------------------------------------
 // English Dubai Car Coating & PPF Follow-up Templates
 // ----------------------------------------------------------------------------
+function cleanGreetingName(rawName) {
+  const base = (rawName || 'Team').split(/\s*[|–—-]\s*/)[0].trim();
+  if (!base || base.toLowerCase() === 'team') return 'Team';
+  return `${base} Team`;
+}
+
 const CAR_COATING_TEMPLATES = {
   0: (lead) => {
-    const name = lead.name || lead.company || 'Team';
+    const name = cleanGreetingName(lead.name || lead.company);
     return `Hey ${name}, just came across your ceramic coating reel on IG — seriously clean work!\n\nLove the attention to detail on the finish.`;
   },
   1: (lead) => {
-    const name = lead.name || lead.company || 'Team';
+    const name = cleanGreetingName(lead.name || lead.company);
     const auditHint =
       lead.adsAudit && !lead.adsAudit.isFastUnder3s && lead.adsAudit.loadTimeSec
         ? `Saw your mobile page takes ${lead.adsAudit.loadTimeSec}s to load & clicks go straight to the homepage instead of a dedicated Ceramic/PPF quote flow (in Dubai that usually wastes 30–40% of ad spend).`
@@ -181,20 +187,20 @@ const CAR_COATING_TEMPLATES = {
     return `Hey ${name}, quick follow-up — noticed your Google Ad while researching Dubai detailing studios today.\n\n${auditHint}`;
   },
   2: (lead) => {
-    const name = lead.name || lead.company || 'Team';
+    const name = cleanGreetingName(lead.name || lead.company);
     return `Hey ${name}, quick question on those Google Ads — are those clicks converting into actual Ceramic/PPF bookings, or mostly price-shoppers right now?`;
   },
   3: (lead) => {
-    const name = lead.name || lead.company || 'Team';
+    const name = cleanGreetingName(lead.name || lead.company);
     return `Hey ${name}, I spent 60 seconds reviewing your ad landing flow and recorded a quick 90-sec breakdown showing the exact 2 tweaks we use for detailing studios to cut wasted Dubai ad spend by 30%+ (mobile speed + PPF/Coating quote flow).\n\nMind if I send the video over?`;
   },
   4: (lead) => {
-    const biz = lead.company || lead.name || 'your studio';
+    const biz = cleanGreetingName(lead.company || lead.name).replace(/\s+Team$/, '') || 'your studio';
     return `No worries if you're busy or not big on video links!\n\nBasically, sending ad clicks to a simple 'Get Ceramic/PPF Quote on WhatsApp' page with proper conversion tracking usually cuts wasted ad spend in Dubai by 30%+.\n\nHappy to map out the exact setup for ${biz} on a quick 10-min call for free — just let me know if you'd like to see it!`;
   },
   5: (lead) => {
-    const name = lead.name || lead.company || 'Team';
-    const biz = lead.company || lead.name || 'your studio';
+    const name = cleanGreetingName(lead.name || lead.company);
+    const biz = cleanGreetingName(lead.company || lead.name).replace(/\s+Team$/, '') || 'your studio';
     return `Hey ${name}, I won't take up any more of your time!\n\nBefore I go, I put together a complete A-to-Z playlist on how to set up and run Google Ads profitably for detailing studios — happy to drop the link anytime if you'd like it.\n\nWishing ${biz} a massive month ahead and lots more luxury builds! 🙏`;
   },
 };
@@ -217,58 +223,149 @@ async function scanEngagement(crm, page) {
   console.log('🔍 Scanning WhatsApp chat list for Seen (Blue Ticks) & Replies...');
   try {
     await page.waitForSelector('#pane-side', { timeout: 15000 });
-    
-    // Evaluate sidebar chat items
+    await sleep(2500);
+
+    // Load hunted_leads.json as fallback lookup if crm_database.json is empty
+    const huntedFile = path.join(__dirname, '..', 'hunted_leads.json');
+    let huntedLeads = [];
+    if (fs.existsSync(huntedFile)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(huntedFile, 'utf-8').replace(/^\uFEFF/, ''));
+        huntedLeads = Array.isArray(parsed?.leads) ? parsed.leads : [];
+      } catch {}
+    }
+
+    // Evaluate sidebar chat items (support both role="listitem" and role="row")
     const chatStatuses = await page.evaluate(() => {
       const results = [];
-      const chatRows = document.querySelectorAll('#pane-side div[role="listitem"], #pane-side div[tabindex="-1"]');
-      
+      const seenTitles = new Set();
+      const chatRows = document.querySelectorAll(
+        '#pane-side div[role="listitem"], #pane-side div[role="row"], #pane-side div[tabindex="-1"]'
+      );
+
       chatRows.forEach((row) => {
         const textContent = row.innerText || '';
-        const lines = textContent.split('\n').map(t => t.trim()).filter(Boolean);
+        const lines = textContent.split('\n').map((t) => t.trim()).filter(Boolean);
         if (lines.length === 0) return;
-        
-        const title = lines[0]; // Name or phone number
-        
+
+        const title = lines[0];
+        if (!title || seenTitles.has(title)) return;
+        seenTitles.add(title);
+
+        const preview = lines.slice(1).join(' | ').slice(0, 80);
+
         // Check for Blue double checkmark (Seen / Read)
-        const blueAck = row.querySelector('span[data-icon="msg-dblcheck-ack"], span[data-icon="status-dblcheck-ack"]');
+        const blueAck = row.querySelector(
+          'span[data-icon="msg-dblcheck-ack"], span[data-icon="status-dblcheck-ack"], span[aria-label*="Read"], span[aria-label*="read"]'
+        );
         const dblCheck = row.querySelector('span[data-icon="msg-dblcheck"]');
-        
-        // Also check SVG style/color (WhatsApp uses #53bdeb for blue tick)
+
         let isBlue = !!blueAck;
         if (!isBlue && dblCheck) {
           const svg = dblCheck.querySelector('svg');
           if (svg) {
-            const style = window.getComputedStyle(svg);
-            const color = style.color || '';
-            if (color.includes('83, 189, 235') || color.includes('53bdeb') || color.includes('34b7f1')) {
+            const color = (window.getComputedStyle(svg).color || '').toLowerCase();
+            const html = svg.outerHTML.toLowerCase();
+            if (
+              color.includes('83, 189, 235') ||
+              color.includes('53bdeb') ||
+              color.includes('34b7f1') ||
+              html.includes('53bdeb') ||
+              html.includes('34b7f1')
+            ) {
               isBlue = true;
             }
           }
         }
 
-        // Check for unread / reply badges
-        const unreadBadge = row.querySelector('span[data-icon="unread-count"], span[aria-label*="unread"]');
+        const unreadBadge = row.querySelector(
+          'span[data-icon="unread-count"], span[aria-label*="unread"], span[aria-label*="Unread"]'
+        );
         const hasUnread = !!unreadBadge;
+
+        const anyCheck = row.querySelector(
+          'span[data-icon="msg-check"], span[data-icon="msg-dblcheck"], span[data-icon="msg-dblcheck-ack"], span[data-icon="status-check"], span[data-icon="status-dblcheck"], span[data-icon="status-dblcheck-ack"]'
+        );
+        const hasOutgoingCheck = !!anyCheck || isBlue;
 
         results.push({
           title,
+          preview,
           isSeen: isBlue,
           hasReply: hasUnread,
+          hasOutgoingCheck,
         });
       });
       return results;
     });
 
+    console.log(`📊 Scanned ${chatStatuses.length} visible WhatsApp chats:`);
+    const seenChats = chatStatuses.filter((c) => c.isSeen);
+    const unreadChats = chatStatuses.filter((c) => c.hasReply);
+    const sentChats = chatStatuses.filter((c) => c.hasOutgoingCheck);
+    console.log(
+      `   📤 Outgoing Sent: ${sentChats.length} | 👀 Blue Tick (Seen): ${seenChats.length} | 💬 Unread/New Reply: ${unreadChats.length}`
+    );
+
+    if (unreadChats.length > 0) {
+      console.log('   --- Unread / Replied Chats ---');
+      unreadChats.slice(0, 10).forEach((c) => console.log(`   💬 ${c.title} -> ${c.preview}`));
+    }
+    if (seenChats.length > 0) {
+      console.log('   --- Seen (Blue Tick) Chats ---');
+      seenChats.slice(0, 10).forEach((c) => console.log(`   👀 ${c.title} -> ${c.preview}`));
+    }
+
     let updatedCount = 0;
+    const todayStr = getTodayISO();
+    const yesterdayStr = addDaysISO(todayStr, -1);
+
     for (const res of chatStatuses) {
       const cleanTarget = res.title.replace(/[^\d]/g, '');
       const matchedLead = crm.leads.find((l) => {
         const p1 = cleanPhone(l.phoneSanitized || l.phoneRaw);
-        return (cleanTarget && p1.includes(cleanTarget)) || (l.name && res.title.toLowerCase().includes(l.name.toLowerCase()));
+        const p2 = cleanPhone(l.whatsappNumber || '');
+        return (
+          (cleanTarget && cleanTarget.length >= 6 && (p1.includes(cleanTarget) || (p2 && p2.includes(cleanTarget)))) ||
+          (l.name && res.title.toLowerCase().includes(l.name.toLowerCase()))
+        );
       });
 
       if (matchedLead) {
+        // Auto-advance Stage 0 -> FU 1 if WhatsApp shows an outgoing message was already sent manually
+        if (matchedLead.currentStage === 0 && res.hasOutgoingCheck && !res.hasReply) {
+          const isYesterday = res.preview.toLowerCase().includes('yesterday');
+          const sentBaseDate = isYesterday ? yesterdayStr : todayStr;
+          const fu1Date = addDaysISO(sentBaseDate, 2);
+
+          let stg0 = crm.stages.find((s) => s.leadId === matchedLead.id && s.stageNumber === 0);
+          if (stg0) {
+            stg0.isSent = true;
+            stg0.sentDate = stg0.sentDate || new Date().toISOString();
+            if (res.isSeen) stg0.viewStatus = 'seen';
+          }
+          matchedLead.currentStage = 1;
+          matchedLead.isQueuedForToday = false;
+          matchedLead.updatedAt = todayStr;
+
+          let stg1 = crm.stages.find((s) => s.leadId === matchedLead.id && s.stageNumber === 1);
+          if (!stg1) {
+            crm.stages.push({
+              id: `stg-${matchedLead.id}-1`,
+              leadId: matchedLead.id,
+              stageNumber: 1,
+              title: STAGE_TITLES[1],
+              scheduledDate: fu1Date,
+              isSent: false,
+              viewStatus: 'unchecked',
+            });
+          } else if (!stg1.isSent) {
+            stg1.scheduledDate = fu1Date;
+          }
+          console.log(`   📤 [AUTO-SYNCED SENT STAGE 0 -> FU 1] ${matchedLead.name} (${res.title}) | FU 1 scheduled: ${fu1Date}`);
+          updatedCount++;
+        }
+
         const currentStage = crm.stages.find(
           (s) => s.leadId === matchedLead.id && s.stageNumber === (matchedLead.currentStage > 0 ? matchedLead.currentStage - 1 : 0)
         );
@@ -284,6 +381,16 @@ async function scanEngagement(crm, page) {
           console.log(`   👀 [BLUE TICK DETECTED] ${matchedLead.name} has SEEN your message! Elevated to Warm Lead.`);
           updatedCount++;
         }
+      } else if (cleanTarget.length >= 6) {
+        const matchedHunted = huntedLeads.find((h) => {
+          const hp = cleanPhone(h.whatsappNumber || h.phone);
+          return hp && hp.includes(cleanTarget);
+        });
+        if (matchedHunted && (res.hasReply || res.isSeen)) {
+          console.log(
+            `   📌 [HUNTED LEAD MATCH] ${matchedHunted.name} (${res.title}) -> ${res.hasReply ? 'REPLIED/UNREAD' : 'SEEN (Blue Tick)'}`
+          );
+        }
       }
     }
 
@@ -291,7 +398,7 @@ async function scanEngagement(crm, page) {
       crm.save();
       console.log(`✓ Updated engagement status for ${updatedCount} leads in crm_database.json!`);
     } else {
-      console.log('✓ Chat scan complete. No new status changes detected.');
+      console.log('✓ Chat scan complete.');
     }
   } catch (err) {
     console.warn(`⚠️ Engagement scan warning: ${err.message}`);
