@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { applyLocalAdUpdateState } from '@/lib/ad-updates-state';
 import { useCRMStore } from '@/lib/store';
 import { getTodayISO, isOverdue } from '@/lib/date-utils';
 import {
@@ -78,7 +79,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTemplates, onOpenBackup,
         if (!res.ok) return;
         const data = await res.json();
         if (active && data.success && Array.isArray(data.updates)) {
-          const count = data.updates.filter((u: { isRead?: boolean }) => !u.isRead).length;
+          const synced = applyLocalAdUpdateState(data.updates);
+          const count = synced.filter((u) => !u.isRead).length;
           setUnreadAdUpdatesCount(count);
         }
       } catch {

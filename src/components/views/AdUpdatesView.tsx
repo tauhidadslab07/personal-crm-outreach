@@ -2,6 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { AdPlatform, AdUpdate } from '@/types/crm';
+import {
+  applyLocalAdUpdateState,
+  markAllLocalUpdatesRead,
+  markLocalUpdateDeleted,
+  setLocalUpdateRead,
+} from '@/lib/ad-updates-state';
 import { useCRMStore } from '@/lib/store';
 import { getTodayISO } from '@/lib/date-utils';
 import {
@@ -71,7 +77,7 @@ export const AdUpdatesView: React.FC = () => {
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to load Ad Updates');
       }
-      setUpdates(Array.isArray(data.updates) ? data.updates : []);
+      setUpdates(applyLocalAdUpdateState(Array.isArray(data.updates) ? data.updates : []));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load Ad Updates');
     } finally {
@@ -88,7 +94,7 @@ export const AdUpdatesView: React.FC = () => {
           throw new Error(data.error || 'Failed to load Ad Updates');
         }
         if (active) {
-          setUpdates(Array.isArray(data.updates) ? data.updates : []);
+          setUpdates(applyLocalAdUpdateState(Array.isArray(data.updates) ? data.updates : []));
         }
       })
       .catch((err: unknown) => {
@@ -126,51 +132,51 @@ export const AdUpdatesView: React.FC = () => {
   }, [updates, selectedPlatform, showUnreadOnly, searchQuery]);
 
   const handleToggleRead = async (item: AdUpdate) => {
+    const nextRead = !item.isRead;
+    setLocalUpdateRead(item.id, nextRead);
+    setUpdates((prev) =>
+      prev.map((u) => (u.id === item.id ? { ...u, isRead: nextRead } : u))
+    );
+    window.dispatchEvent(new Event('ad-updates-changed'));
+
     try {
-      const res = await fetch('/api/ad-updates', {
+      await fetch('/api/ad-updates', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: item.id, isRead: !item.isRead }),
+        body: JSON.stringify({ id: item.id, isRead: nextRead }),
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setUpdates(data.updates);
-        window.dispatchEvent(new Event('ad-updates-changed'));
-      }
     } catch {
-      // ignore transient UI error
+      // localStorage already persisted the user's read state
     }
   };
 
   const handleMarkAllRead = async () => {
+    markAllLocalUpdatesRead(updates.map((u) => u.id));
+    setUpdates((prev) => prev.map((u) => ({ ...u, isRead: true })));
+    window.dispatchEvent(new Event('ad-updates-changed'));
+
     try {
-      const res = await fetch('/api/ad-updates', {
+      await fetch('/api/ad-updates', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ markAllRead: true }),
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setUpdates(data.updates);
-        window.dispatchEvent(new Event('ad-updates-changed'));
-      }
     } catch {
-      // ignore transient UI error
+      // localStorage already persisted the user's read state
     }
   };
 
   const handleDelete = async (id: string) => {
+    markLocalUpdateDeleted(id);
+    setUpdates((prev) => prev.filter((u) => u.id !== id));
+    window.dispatchEvent(new Event('ad-updates-changed'));
+
     try {
-      const res = await fetch(`/api/ad-updates?id=${encodeURIComponent(id)}`, {
+      await fetch(`/api/ad-updates?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setUpdates(data.updates);
-        window.dispatchEvent(new Event('ad-updates-changed'));
-      }
     } catch {
-      // ignore transient UI error
+      // localStorage already persisted the user's delete state
     }
   };
 
@@ -214,7 +220,7 @@ export const AdUpdatesView: React.FC = () => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setUpdates(data.updates);
+        setUpdates(applyLocalAdUpdateState(data.updates));
         window.dispatchEvent(new Event('ad-updates-changed'));
         setFormTitle('');
         setFormSummary('');
