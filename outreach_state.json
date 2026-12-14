@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-13T08:01:43.758Z",
+  "lastRunAt": "2026-12-13T19:02:44.198Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,45 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 25
+    "totalSyncedToCrm": 35
   },
   "history": [
+    {
+      "timestamp": "2026-12-13T19:02:44.198Z",
+      "date": "2026-12-14",
+      "action": "TELEGRAM_REPORT",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (10 leads)"
+    },
+    {
+      "timestamp": "2026-12-13T19:02:43.470Z",
+      "date": "2026-12-14",
+      "action": "WEBHOOK_SYNC",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 10 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-13T19:02:42.360Z",
+      "date": "2026-12-14",
+      "action": "HUNT_CYCLE",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Collected 10 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "Solar Gard Premium Partner | Solar Safety Film Trading Dubai",
+        "Zguard Auto Care LLC | Dubai | Authorized STEK Installer UAE",
+        "SupaKoto Japanese Paint Protection Films",
+        "Wheel To Wheel Auto Service Station",
+        "AutoMagic - Luxury Car Detailing | PPF | Wrapping | Window Tinting | Denting & Paint | Rim Restoration services",
+        "Wrap My Habibi Dubai Car Modification & Car Accessories | Car Android Screen | Car Seat Covers | PPF | and Car Wrapping Shop",
+        "TMX Auto Spa Powered by Motormobiling | PPF | Tinting | Wrapping | Ceramic | Detailing",
+        "CARSAAZ (Paint Protection Film, Polishing and more)",
+        "Detailing Concept | PPF, Car Window Tinting & Ceramic Coating – Abu Dhabi",
+        "Patriot Auto Studio"
+      ]
+    },
     {
       "timestamp": "2026-12-13T08:01:43.758Z",
       "date": "2026-12-13",
