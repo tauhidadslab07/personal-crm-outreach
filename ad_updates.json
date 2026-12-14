@@ -10,7 +10,7 @@
     "publishedDate": "2026-12-10",
     "collectedAt": "2026-12-12T17:08:00.000Z",
     "verified": true,
-    "isRead": false,
+    "isRead": true,
     "tags": ["UCP", "Google Pay", "Performance Max", "Demand Gen", "Merchant Center"]
   }
 ]

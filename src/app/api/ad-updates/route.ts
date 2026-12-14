@@ -84,6 +84,42 @@ function writeLocalUpdates(updates: AdUpdate[]): AdUpdate[] {
   return sorted;
 }
 
+async function writeGitHubUpdates(updates: AdUpdate[]): Promise<void> {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) return;
+
+  const sorted = sortUpdates(updates);
+  const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/ad_updates.json?ref=${encodeURIComponent(GITHUB_BRANCH)}`;
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'User-Agent': 'Nexus-CRM-Ad-Updates',
+    'Content-Type': 'application/json',
+  };
+
+  try {
+    const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
+    let sha: string | undefined;
+    if (getRes.ok) {
+      const json = await getRes.json();
+      sha = json.sha;
+    }
+
+    await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/ad_updates.json`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        message: 'chore(ad-updates): persist read/delete state from CRM',
+        content: Buffer.from(JSON.stringify(sorted, null, 2), 'utf-8').toString('base64'),
+        branch: GITHUB_BRANCH,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+  } catch {
+    // non-fatal
+  }
+}
+
 async function sendTelegramAlert(added: AdUpdate[]) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -195,10 +231,15 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
-    const existing = readLocalUpdates();
+    const [localUpdates, githubUpdates] = await Promise.all([
+      Promise.resolve(readLocalUpdates()),
+      readGitHubUpdates(),
+    ]);
+    const existing = mergeUpdates(localUpdates, githubUpdates);
 
     if (body?.markAllRead) {
       const updated = writeLocalUpdates(existing.map((u) => ({ ...u, isRead: true })));
+      await writeGitHubUpdates(updated);
       return NextResponse.json({ success: true, updates: updated });
     }
 
@@ -209,6 +250,7 @@ export async function PATCH(req: NextRequest) {
     const updated = writeLocalUpdates(
       existing.map((u) => (u.id === body.id ? { ...u, isRead: Boolean(body.isRead) } : u))
     );
+    await writeGitHubUpdates(updated);
     return NextResponse.json({ success: true, updates: updated });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to update status';
@@ -222,8 +264,13 @@ export async function DELETE(req: NextRequest) {
     if (!id) {
       return NextResponse.json({ success: false, error: 'Missing id' }, { status: 400 });
     }
-    const existing = readLocalUpdates();
+    const [localUpdates, githubUpdates] = await Promise.all([
+      Promise.resolve(readLocalUpdates()),
+      readGitHubUpdates(),
+    ]);
+    const existing = mergeUpdates(localUpdates, githubUpdates);
     const filtered = writeLocalUpdates(existing.filter((u) => u.id !== id));
+    await writeGitHubUpdates(filtered);
     return NextResponse.json({ success: true, updates: filtered });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to delete ad update';
