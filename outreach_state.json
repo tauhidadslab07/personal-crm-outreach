@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-13T19:02:44.198Z",
+  "lastRunAt": "2026-12-14T18:05:22.416Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,45 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 35
+    "totalSyncedToCrm": 45
   },
   "history": [
+    {
+      "timestamp": "2026-12-14T18:05:22.416Z",
+      "date": "2026-12-15",
+      "action": "TELEGRAM_REPORT",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (10 leads)"
+    },
+    {
+      "timestamp": "2026-12-14T18:05:21.835Z",
+      "date": "2026-12-15",
+      "action": "WEBHOOK_SYNC",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 10 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-14T18:05:20.685Z",
+      "date": "2026-12-15",
+      "action": "HUNT_CYCLE",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Collected 10 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "3M Authorized car care samrat auto windows Tinting and paint protection films",
+        "Dub Automotive | Car Wrapping & PPF in Dubai",
+        "Wrapsters Car Wrapping and Auto Protection Dubai, UAE",
+        "POWER ART LUXURY CAR CARE CENTER",
+        "𝘼𝙉𝙔𝙒𝙃𝙀𝙍𝙀 𝘼𝙐𝙏𝙊 𝘋𝘦𝘵𝘢𝘪𝘭 𝘚𝘵𝘶𝘥𝘪𝘰",
+        "Protection car care . Solar gard center",
+        "Universal Detailing Studio - Detailing, PPF, Tinting, Ceramic Coating",
+        "Lizof car care",
+        "ZERO ZERO Nano Car Tinting Sharjah زيرو زيرو",
+        "AL FAAN AUTO CARE"
+      ]
+    },
     {
       "timestamp": "2026-12-13T19:02:44.198Z",
       "date": "2026-12-14",
