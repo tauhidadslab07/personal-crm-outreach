@@ -235,69 +235,82 @@ async function scanEngagement(crm, page) {
       } catch {}
     }
 
-    // Evaluate sidebar chat items (support both role="listitem" and role="row")
-    const chatStatuses = await page.evaluate(() => {
-      const results = [];
-      const seenTitles = new Set();
-      const chatRows = document.querySelectorAll(
-        '#pane-side div[role="listitem"], #pane-side div[role="row"], #pane-side div[tabindex="-1"]'
-      );
-
-      chatRows.forEach((row) => {
-        const textContent = row.innerText || '';
-        const lines = textContent.split('\n').map((t) => t.trim()).filter(Boolean);
-        if (lines.length === 0) return;
-
-        const title = lines[0];
-        if (!title || seenTitles.has(title)) return;
-        seenTitles.add(title);
-
-        const preview = lines.slice(1).join(' | ').slice(0, 80);
-
-        // Check for Blue double checkmark (Seen / Read)
-        const blueAck = row.querySelector(
-          'span[data-icon="msg-dblcheck-ack"], span[data-icon="status-dblcheck-ack"], span[aria-label*="Read"], span[aria-label*="read"]'
+    // Scroll #pane-side to capture recent + yesterday's chats (up to ~50 chats)
+    const chatMap = new Map();
+    for (let s = 0; s < 5; s++) {
+      const batch = await page.evaluate(() => {
+        const results = [];
+        const chatRows = document.querySelectorAll(
+          '#pane-side div[role="listitem"], #pane-side div[role="row"], #pane-side div[tabindex="-1"]'
         );
-        const dblCheck = row.querySelector('span[data-icon="msg-dblcheck"]');
 
-        let isBlue = !!blueAck;
-        if (!isBlue && dblCheck) {
-          const svg = dblCheck.querySelector('svg');
-          if (svg) {
-            const color = (window.getComputedStyle(svg).color || '').toLowerCase();
-            const html = svg.outerHTML.toLowerCase();
-            if (
-              color.includes('83, 189, 235') ||
-              color.includes('53bdeb') ||
-              color.includes('34b7f1') ||
-              html.includes('53bdeb') ||
-              html.includes('34b7f1')
-            ) {
-              isBlue = true;
+        chatRows.forEach((row) => {
+          const textContent = row.innerText || '';
+          const lines = textContent.split('\n').map((t) => t.trim()).filter(Boolean);
+          if (lines.length === 0) return;
+
+          const title = lines[0];
+          if (!title) return;
+
+          const preview = lines.slice(1).join(' | ').slice(0, 80);
+
+          const blueAck = row.querySelector(
+            'span[data-icon="msg-dblcheck-ack"], span[data-icon="status-dblcheck-ack"], span[aria-label*="Read"], span[aria-label*="read"]'
+          );
+          const dblCheck = row.querySelector('span[data-icon="msg-dblcheck"]');
+
+          let isBlue = !!blueAck;
+          if (!isBlue && dblCheck) {
+            const svg = dblCheck.querySelector('svg');
+            if (svg) {
+              const color = (window.getComputedStyle(svg).color || '').toLowerCase();
+              const html = svg.outerHTML.toLowerCase();
+              if (
+                color.includes('83, 189, 235') ||
+                color.includes('53bdeb') ||
+                color.includes('34b7f1') ||
+                html.includes('53bdeb') ||
+                html.includes('34b7f1')
+              ) {
+                isBlue = true;
+              }
             }
           }
-        }
 
-        const unreadBadge = row.querySelector(
-          'span[data-icon="unread-count"], span[aria-label*="unread"], span[aria-label*="Unread"]'
-        );
-        const hasUnread = !!unreadBadge;
+          const unreadBadge = row.querySelector(
+            'span[data-icon="unread-count"], span[aria-label*="unread"], span[aria-label*="Unread"]'
+          );
+          const hasUnread = !!unreadBadge;
 
-        const anyCheck = row.querySelector(
-          'span[data-icon="msg-check"], span[data-icon="msg-dblcheck"], span[data-icon="msg-dblcheck-ack"], span[data-icon="status-check"], span[data-icon="status-dblcheck"], span[data-icon="status-dblcheck-ack"]'
-        );
-        const hasOutgoingCheck = !!anyCheck || isBlue;
+          const anyCheck = row.querySelector(
+            'span[data-icon="msg-check"], span[data-icon="msg-dblcheck"], span[data-icon="msg-dblcheck-ack"], span[data-icon="status-check"], span[data-icon="status-dblcheck"], span[data-icon="status-dblcheck-ack"]'
+          );
+          const hasOutgoingCheck = !!anyCheck || isBlue;
 
-        results.push({
-          title,
-          preview,
-          isSeen: isBlue,
-          hasReply: hasUnread,
-          hasOutgoingCheck,
+          results.push({
+            title,
+            preview,
+            isSeen: isBlue,
+            hasReply: hasUnread,
+            hasOutgoingCheck,
+          });
         });
+        return results;
       });
-      return results;
-    });
+
+      for (const item of batch) {
+        if (!chatMap.has(item.title)) {
+          chatMap.set(item.title, item);
+        }
+      }
+
+      await page.evaluate(() => {
+        const pane = document.querySelector('#pane-side');
+        if (pane) pane.scrollBy(0, 480);
+      });
+      await sleep(900);
+    }
+    const chatStatuses = Array.from(chatMap.values());
 
     console.log(`📊 Scanned ${chatStatuses.length} visible WhatsApp chats:`);
     const seenChats = chatStatuses.filter((c) => c.isSeen);
