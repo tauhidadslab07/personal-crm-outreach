@@ -169,7 +169,33 @@ async function main() {
     try {
       curated = await curateWithGemini(candidates, geminiKey, todayDate);
     } catch (err) {
-      console.warn('Gemini curation failed:', err.message);
+      console.warn('Gemini curation failed, using Serper fallback:', err.message);
+    }
+  }
+
+  // Fallback if GEMINI_API_KEY is not set in GitHub Secrets or fails
+  if (curated.length === 0) {
+    const seenUrls = new Set();
+    for (const c of candidates) {
+      if (seenUrls.has(c.link)) continue;
+      seenUrls.add(c.link);
+      let sourceName = 'Verified Industry Source';
+      try {
+        sourceName = new URL(c.link).hostname.replace(/^www\./, '');
+      } catch {
+        // ignore invalid URL
+      }
+      curated.push({
+        platform: c.suggestedPlatform,
+        title: c.title,
+        summary: c.snippet,
+        impact: 'Review this update for potential impact on your tracking setup or local business ad campaigns.',
+        sourceName,
+        sourceUrl: c.link,
+        publishedDate: todayDate,
+        tags: [c.suggestedPlatform, '24h Update'],
+      });
+      if (curated.length >= 4) break;
     }
   }
 
