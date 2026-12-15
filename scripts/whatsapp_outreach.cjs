@@ -785,14 +785,17 @@ async function main() {
       await sleep(reviewPause);
 
       // Focus input box
-      const inputBox = await page.$('footer div[contenteditable="true"], div[data-tab="10"]');
+      const inputSelectorMain = 'footer div[contenteditable="true"], div[data-tab="10"]';
+      const inputBox = await page.$(inputSelectorMain);
+      const beforeOutCount = await page.$$eval('#main div.message-out', (els) => els.length).catch(() => 0);
+
       if (inputBox) {
-        await inputBox.focus();
+        await inputBox.click();
       }
 
-      // Click send or press Enter
+      // Click Send button specifically (avoid button[data-tab="11"] which matches "Schedule message"!)
       const sendButton = await page.$(
-        'button[aria-label="Send"], span[data-icon="send"], button[data-testid="send"], button[data-tab="11"], span[data-icon="send-light"]'
+        'footer button[aria-label="Send"], footer span[data-icon="send"], footer button[data-testid="send"], footer span[data-icon="wds-ic-send-filled"]'
       );
       if (sendButton) {
         console.log('👆 Clicking Send button...');
@@ -800,6 +803,27 @@ async function main() {
       } else {
         console.log('⌨️ Pressing Enter on chat input...');
         await page.keyboard.press('Enter');
+      }
+
+      await sleep(2500);
+
+      // Verify message actually left the input box or appeared as an outgoing bubble
+      let afterOutCount = await page.$$eval('#main div.message-out', (els) => els.length).catch(() => 0);
+      let remainingText = await page.$eval(inputSelectorMain, (el) => (el.innerText || '').trim()).catch(() => '');
+
+      if (remainingText.length > 0 && afterOutCount <= beforeOutCount) {
+        console.log('⚠️ Text still in input box, retrying with Enter...');
+        if (inputBox) await inputBox.focus();
+        await page.keyboard.press('Enter');
+        await sleep(2500);
+        afterOutCount = await page.$$eval('#main div.message-out', (els) => els.length).catch(() => 0);
+        remainingText = await page.$eval(inputSelectorMain, (el) => (el.innerText || '').trim()).catch(() => '');
+      }
+
+      if (remainingText.length > 0 && afterOutCount <= beforeOutCount) {
+        console.error(`❌ Message to ${lead.name} remained in Draft (NOT sent).`);
+        appendHistoryLog(lead.name, phone, stageNumber, 'DRAFT_NOT_SENT');
+        continue;
       }
 
       console.log(`📨 Message sent successfully to ${lead.name}!`);

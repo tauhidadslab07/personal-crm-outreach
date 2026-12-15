@@ -1,5 +1,19 @@
 [
   {
+    "id": "ad-upd-2026-12-15-ai-max-tracking",
+    "platform": "Google Ads",
+    "title": "Google Ads AI Max Gets 4 Workflow Updates & Final URL Suffix Tracking Guidance",
+    "summary": "Announced by Google Ads Liaison Ginny Marvin on December 15, 2026: AI Max campaigns now include dedicated campaign filters, a proactive banner advising advertisers to use Final URL suffix instead of tracking templates when URL expansion or page feeds are enabled, direct live landing-page links in reports, and faster text-guideline processing.",
+    "impact": "Important for Tracking & Local Search campaigns: if URL expansion or page feeds are active in AI Max, switch UTM/click parameters from Tracking Templates to Final URL Suffix so tracking parameters do not break.",
+    "sourceName": "Search Engine Roundtable & Search Engine Journal",
+    "sourceUrl": "https://www.searchenginejournal.com/",
+    "publishedDate": "2026-12-15",
+    "collectedAt": "2026-12-15T20:12:00.000Z",
+    "verified": true,
+    "isRead": false,
+    "tags": ["Google Ads", "AI Max", "Tracking Template", "Final URL Suffix", "UTM"]
+  },
+  {
     "id": "ad-upd-2026-12-14-lsa-pmax",
     "platform": "Google Ads",
     "title": "Local Services Ads (LSAs) Migrating into Google Ads Performance Max",
