@@ -1,5 +1,73 @@
 [
   {
+    "id": "ad-upd-2026-12-16-1gmxr6",
+    "platform": "Server-Side Tracking",
+    "title": "What Is Server-Side Tracking? Detailed Explanation",
+    "summary": "Server-side tracking is an advanced method of collecting user activity data that shifts the process from the user's web browser (the client side) to a ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "stape.io",
+    "sourceUrl": "https://stape.io/blog/what-is-server-side-tracking",
+    "publishedDate": "2026-12-16",
+    "collectedAt": "2026-12-16T13:49:58.666Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-16-5fektd",
+    "platform": "Server-Side Tracking",
+    "title": "GTM Server-Side: The 2026 Setup Map, Explained Simply",
+    "summary": "Server-Side Tracking, Explained. TikTok Pixel + Events API Deduplication: An empty server container is a measurement problem, not a traffic problem. Fixing ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "youtube.com",
+    "sourceUrl": "https://www.youtube.com/watch?v=2i7N55FD6Mo",
+    "publishedDate": "2026-12-16",
+    "collectedAt": "2026-12-16T13:49:58.666Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-16-naf0g1",
+    "platform": "Server-Side Tracking",
+    "title": "Measuring campaign performance in Ads Manager | OpenAI Help Center",
+    "summary": "Use the browser Pixel for browser-side events and the Conversions API for server-side events. If you pass server-side conversions, preserve and send the ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "help.openai.com",
+    "sourceUrl": "https://help.openai.com/en/articles/20001214-measuring-campaign-performance-in-ads-manager",
+    "publishedDate": "2026-12-16",
+    "collectedAt": "2026-12-16T13:49:58.666Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-16-u456zo",
+    "platform": "Server-Side Tracking",
+    "title": "CleverTap Journeys: Real-Time Triggers with GTM Code",
+    "summary": "If you already run server-side GTM for GA4 and Meta CAPI, the same payload can go out from the server container through an HTTP request (a small custom template ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "linkedin.com",
+    "sourceUrl": "https://www.linkedin.com/pulse/clevertap-journeys-triggered-real-time-behavior-gtm-server-side-alam-eemfc",
+    "publishedDate": "2026-12-16",
+    "collectedAt": "2026-12-16T13:49:58.666Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
     "id": "ad-upd-2026-12-16-f8aztr",
     "platform": "Server-Side Tracking",
     "title": "Set up enhanced conversions for web using Google Tag Manager",
