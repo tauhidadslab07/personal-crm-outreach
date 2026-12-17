@@ -1,5 +1,73 @@
 [
   {
+    "id": "ad-upd-2026-12-17-wrb0pn",
+    "platform": "Server-Side Tracking",
+    "title": "Geo variables in Google Tag Manager",
+    "summary": "Google Tag Manager plays an important role in managing tags, tracking … server-side tracking capabilities. Meta Pixel & Conversions API ✅ Server-side tracking",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "facebook.com",
+    "sourceUrl": "https://www.facebook.com/adspromarketingdigital/posts/%F0%9D%97%9A%F0%9D%97%BC%F0%9D%97%BC%F0%9D%97%B4%F0%9D%97%B9%F0%9D%97%B2-%F0%9D%97%A7%F0%9D%97%AE%F0%9D%97%B4-%F0%9D%97%A0%F0%9D%97%AE%F0%9D%97%BB%F0%9D%97%AE%F0%9D%97%B4%F0%9D%97%B2%F0%9D%97%BF-%F0%9D%97%9D%F0%9D%98%82%F0%9D%98%80%F0%9D%98%81-%F0%9D%97%9A%F0%9D%97%BC%F0%9D%98%81-%F0%9D%97%A6%F0%9D%97%BA%F0%9D%97%AE%F0%9D%97%BF%F0%9D%98%81%F0%9D%97%B2%F0%9D%97%BF-%F0%9D%97%A1%F0%9D%97%AE%F0%9D%98%81%F0%9D%97%B6%F0%9D%98%83%F0%9D%97%B2-%F0%9D%97%9A%F0%9D%97%B2%F0%9D%97%BC%F0%9D%97%B4%F0%9D%97%BF%F0%9D%97%AE%F0%9D%97%BD%F0%9D%97%B5%F0%9D%97%B6%F0%9D%97%B0-%F0%9D%97%A9%F0%9D%97%AE%F0%9D%97%BF%F0%9D%97%B6%F0%9D%97%AE%F0%9D%97%AF%F0%9D%97%B9%F0%9D%97%B2%F0%9D%98%80imagine-controlli/122225782406537643/",
+    "publishedDate": "2026-12-17",
+    "collectedAt": "2026-12-17T09:00:56.241Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-17-48qs8p",
+    "platform": "Server-Side Tracking",
+    "title": "GTM Server-Side: The 2026 Setup Map, Explained Simply",
+    "summary": "Server-Side Tracking, Explained. TikTok Pixel + Events API Deduplication: An empty server container is a measurement problem, not a traffic problem. Fixing ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "youtube.com",
+    "sourceUrl": "https://www.youtube.com/watch?v=2i7N55FD6Mo",
+    "publishedDate": "2026-12-17",
+    "collectedAt": "2026-12-17T09:00:56.241Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-17-6zf5gq",
+    "platform": "Server-Side Tracking",
+    "title": "WooCommerce Conversion Tracking for Analytics and Ads",
+    "summary": "Server-side tracking - Meta's Conversions API, TikTok's Events API and Google Ads can all receive conversions directly from your web server, which ad blockers ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "barn2.com",
+    "sourceUrl": "https://barn2.com/blog/woocommerce-conversion-tracking/",
+    "publishedDate": "2026-12-17",
+    "collectedAt": "2026-12-17T09:00:56.241Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-17-yl5en4",
+    "platform": "Server-Side Tracking",
+    "title": "Media Intelligence Analyst, Tracking & Measurement - Situation Group",
+    "summary": "Nice to have: BigQuery, server side GTM, Meta Conversions API or Enhanced Conversions, Google Consent Mode, CM360 and Floodlight tags, and higher education ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "apply.workable.com",
+    "sourceUrl": "https://apply.workable.com/situationgroup/j/F7C21FF3FF",
+    "publishedDate": "2026-12-17",
+    "collectedAt": "2026-12-17T09:00:56.241Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
     "id": "ad-upd-2026-12-16-1gmxr6",
     "platform": "Server-Side Tracking",
     "title": "What Is Server-Side Tracking? Detailed Explanation",
