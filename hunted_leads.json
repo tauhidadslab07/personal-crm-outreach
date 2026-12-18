@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "lastUpdatedAt": "2026-12-18T03:21:34.990Z",
-  "totalHunted": 74,
+  "lastUpdatedAt": "2026-12-18T08:17:20.301Z",
+  "totalHunted": 75,
   "leads": [
     {
       "name": "System X Car Polish | Paint Protection Film (PPF) | Ceramic Coating | Wrapping | Painting in Dubai",
@@ -2128,10 +2128,41 @@
       "huntedDateBD": "2026-12-18",
       "syncedToCrm": true,
       "syncedAt": "2026-12-18T03:21:34.990Z"
+    },
+    {
+      "name": "Rshield",
+      "company": "Rshield",
+      "phone": "+966 54 440 3835",
+      "website": "https://rshieldusa.com/",
+      "address": "كار بارك, Khurais Br Rd, An Nahdah, Riyadh 11461, Saudi Arabia",
+      "city": "Riyadh",
+      "country": "United Arab Emirates",
+      "rating": "4.9",
+      "niche": "Car Coating Service",
+      "source": "Serper Google Maps API",
+      "notes": "Address: كار بارك, Khurais Br Rd, An Nahdah, Riyadh 11461, Saudi Arabia | Rating: 4.9★ (171 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=SA&domain=rshieldusa.com) | Audit: Speed: 0.7s (<=3s OK), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Home Page",
+      "googleAdsActive": true,
+      "email": "info@rshieldusa.com",
+      "instagram": "https://instagram.com/rshieldusa",
+      "facebookPage": "https://facebook.com/rshieldusa",
+      "whatsappNumber": "+966544403835",
+      "adsAudit": {
+        "loadTimeSec": 0.7,
+        "isFastUnder3s": true,
+        "hasConversionTracking": true,
+        "hasRemarketing": true,
+        "isMobileFriendly": true,
+        "isKeywordRelevant": true,
+        "landingPageType": "Home Page"
+      },
+      "shortReport": "Gaps: Ads land on Home Page (No Dedicated LP) (Speed: 0.7s)",
+      "huntedDateBD": "2026-12-18",
+      "syncedToCrm": true,
+      "syncedAt": "2026-12-18T08:17:20.301Z"
     }
   ],
   "lastRunDateBD": "2026-12-18",
-  "lastRunCollected": 9,
+  "lastRunCollected": 1,
   "lastRunTarget": 10,
-  "lastRunAlert": "⚠️ আজকে 10টির মধ্যে মাত্র 9টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।"
+  "lastRunAlert": "⚠️ আজকে 10টির মধ্যে মাত্র 1টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।"
 }

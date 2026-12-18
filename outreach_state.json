@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-18T03:21:35.605Z",
+  "lastRunAt": "2026-12-18T08:17:20.951Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,36 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 74
+    "totalSyncedToCrm": 75
   },
   "history": [
+    {
+      "timestamp": "2026-12-18T08:17:20.951Z",
+      "date": "2026-12-18",
+      "action": "TELEGRAM_REPORT",
+      "count": 1,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (1 leads)"
+    },
+    {
+      "timestamp": "2026-12-18T08:17:20.301Z",
+      "date": "2026-12-18",
+      "action": "WEBHOOK_SYNC",
+      "count": 1,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 1 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-18T08:17:19.228Z",
+      "date": "2026-12-18",
+      "action": "HUNT_CYCLE",
+      "count": 1,
+      "status": "SUCCESS",
+      "details": "Collected 1 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "Rshield"
+      ]
+    },
     {
       "timestamp": "2026-12-18T03:21:35.605Z",
       "date": "2026-12-18",
