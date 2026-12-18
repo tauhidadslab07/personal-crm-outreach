@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-16T19:31:38.635Z",
+  "lastRunAt": "2026-12-18T03:21:35.605Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,44 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 65
+    "totalSyncedToCrm": 74
   },
   "history": [
+    {
+      "timestamp": "2026-12-18T03:21:35.605Z",
+      "date": "2026-12-18",
+      "action": "TELEGRAM_REPORT",
+      "count": 9,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (9 leads)"
+    },
+    {
+      "timestamp": "2026-12-18T03:21:34.990Z",
+      "date": "2026-12-18",
+      "action": "WEBHOOK_SYNC",
+      "count": 9,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 9 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-18T03:21:34.044Z",
+      "date": "2026-12-18",
+      "action": "HUNT_CYCLE",
+      "count": 9,
+      "status": "SUCCESS",
+      "details": "Collected 9 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "Fusion Auto Concept | Luxury Car Care & Detailing in Abu Dhabi",
+        "PROF CAR CARE بروف للتلميع وأفلام الحماية والعازل الحراري والنانوسيراميك. ( الفرع الرئيسي )",
+        "Superior Choice للتلميع وأفلام الحماية PPF والنانوسيراميك.",
+        "Premium Care 3M | العناية الممتازة ثري ام",
+        "Kool plus and Detail Plus",
+        "الحماية الكاملة نانو سيراميك",
+        "Tornado Auto care center - شركة تورنيدو للعناية بالسيارات",
+        "لاكجري ديتيلز Luxury Details",
+        "ProTech Monte-Carlo, Kuwait"
+      ]
+    },
     {
       "timestamp": "2026-12-16T19:31:38.635Z",
       "date": "2026-12-17",
