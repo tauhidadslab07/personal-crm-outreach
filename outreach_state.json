@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-18T08:17:20.951Z",
+  "lastRunAt": "2026-12-19T03:21:12.380Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,43 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 75
+    "totalSyncedToCrm": 83
   },
   "history": [
+    {
+      "timestamp": "2026-12-19T03:21:12.380Z",
+      "date": "2026-12-19",
+      "action": "TELEGRAM_REPORT",
+      "count": 8,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (8 leads)"
+    },
+    {
+      "timestamp": "2026-12-19T03:21:11.703Z",
+      "date": "2026-12-19",
+      "action": "WEBHOOK_SYNC",
+      "count": 8,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 8 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-19T03:21:10.700Z",
+      "date": "2026-12-19",
+      "action": "HUNT_CYCLE",
+      "count": 8,
+      "status": "SUCCESS",
+      "details": "Collected 8 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "White crown care",
+        "مركز كاربون تتش Carbon Touch",
+        "Liquidglass Protect",
+        "درع السيارة الاحترافي CARSHIELD فرع مشرفة",
+        "3M Authorized Auto Care Center, Wejdan Abdul Aziz ibn Mohammed Al Zahrani for trading Est.",
+        "سيارة المحترفين | Car Pro",
+        "3M Autorhized car care Centre, Leading distinctive car services Est Branch 1",
+        "Ghaseel"
+      ]
+    },
     {
       "timestamp": "2026-12-18T08:17:20.951Z",
       "date": "2026-12-18",
