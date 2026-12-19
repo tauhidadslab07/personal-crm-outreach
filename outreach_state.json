@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-14T18:05:22.416Z",
+  "lastRunAt": "2026-12-16T19:31:38.635Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,81 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 45
+    "totalSyncedToCrm": 65
   },
   "history": [
+    {
+      "timestamp": "2026-12-16T19:31:38.635Z",
+      "date": "2026-12-17",
+      "action": "TELEGRAM_REPORT",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (10 leads)"
+    },
+    {
+      "timestamp": "2026-12-16T19:31:38.019Z",
+      "date": "2026-12-17",
+      "action": "WEBHOOK_SYNC",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 10 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-16T19:31:36.936Z",
+      "date": "2026-12-17",
+      "action": "HUNT_CYCLE",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Collected 10 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "Sun And Safety Film",
+        "Qar Service | Car Detailing Service Qatar",
+        "Car detailing - Rainbow car Wash | Mobile Car Detailing Qatar",
+        "Wolfline Motorwork - Khurais Branch | PPF | Ceramic Coating | Detailing | Window Tinting \"وولف لاين موتوروورك | فرع خريص\"",
+        "Wolfline Motorwork | PPF | Ceramic Coating | Detailing | Window Tinting \"وولف لاين موتوروورك\"",
+        "Ceramic Pro",
+        "JAP",
+        "W car",
+        "Nano Fox PPF & Nano Ceramic | نانو فوكس لأفلام الحماية والعازل الحراري",
+        "عنايه السيارات FSE WE ARE PPF"
+      ]
+    },
+    {
+      "timestamp": "2026-12-15T21:45:42.255Z",
+      "date": "2026-12-16",
+      "action": "TELEGRAM_REPORT",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (10 leads)"
+    },
+    {
+      "timestamp": "2026-12-15T21:45:41.706Z",
+      "date": "2026-12-16",
+      "action": "WEBHOOK_SYNC",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 10 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-15T21:45:40.623Z",
+      "date": "2026-12-16",
+      "action": "HUNT_CYCLE",
+      "count": 10,
+      "status": "SUCCESS",
+      "details": "Collected 10 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "55 Car Care - Best PPF in Dubai",
+        "MAX WAX Car Detailing Services | Xpel PPF Installers",
+        "Evershine Auto Service Center",
+        "Exotic Car Care Abu Dhabi | Detailing, Polishing, PPF, Tinting, Ceramic Coating",
+        "Leadright ProTech Abu Dhabi",
+        "TreatMyCar.ae",
+        "Clean Touch Auto Care",
+        "ِAL DERA AL WAQI AUTO ACCESSORIES",
+        "Nano Car Tinting (Nanoz) | Sharjah",
+        "Thara Car World"
+      ]
+    },
     {
       "timestamp": "2026-12-14T18:05:22.416Z",
       "date": "2026-12-15",

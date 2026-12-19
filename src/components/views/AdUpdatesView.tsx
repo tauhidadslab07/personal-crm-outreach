@@ -264,15 +264,18 @@ export const AdUpdatesView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {unreadCount > 0 && (
-            <button
-              onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition"
-            >
-              <CheckCheck className="h-3.5 w-3.5 text-emerald-400" />
-              Mark All Read
-            </button>
-          )}
+          <button
+            onClick={handleMarkAllRead}
+            disabled={unreadCount === 0}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+              unreadCount > 0
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                : 'border-zinc-800 bg-zinc-900/60 text-zinc-500 cursor-not-allowed'
+            }`}
+          >
+            <CheckCheck className={`h-3.5 w-3.5 ${unreadCount > 0 ? 'text-amber-300' : 'text-emerald-500/70'}`} />
+            {unreadCount > 0 ? `Mark All as Read (${unreadCount})` : 'Mark All as Read'}
+          </button>
           <button
             onClick={loadUpdates}
             disabled={isLoading}
