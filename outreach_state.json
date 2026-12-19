@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastRunAt": "2026-12-19T03:21:12.380Z",
+  "lastRunAt": "2026-12-19T07:58:02.037Z",
   "dailyQuota": {
     "date": null,
     "newLeadsSent": 0,
@@ -10,9 +10,37 @@
     "totalSent": 0,
     "totalSeen": 0,
     "totalReplied": 0,
-    "totalSyncedToCrm": 83
+    "totalSyncedToCrm": 85
   },
   "history": [
+    {
+      "timestamp": "2026-12-19T07:58:02.037Z",
+      "date": "2026-12-19",
+      "action": "TELEGRAM_REPORT",
+      "count": 2,
+      "status": "SUCCESS",
+      "details": "Sent 9 AM Telegram notification (2 leads)"
+    },
+    {
+      "timestamp": "2026-12-19T07:58:01.410Z",
+      "date": "2026-12-19",
+      "action": "WEBHOOK_SYNC",
+      "count": 2,
+      "status": "SUCCESS",
+      "details": "Auto-uploaded 2 lead(s) to Nexus CRM Leads Pool"
+    },
+    {
+      "timestamp": "2026-12-19T07:58:01.133Z",
+      "date": "2026-12-19",
+      "action": "HUNT_CYCLE",
+      "count": 2,
+      "status": "SUCCESS",
+      "details": "Collected 2 Google Ads-verified lead(s) (target 10/day)",
+      "leadNames": [
+        "Kaizen Detailers At your door Step Al Barsha",
+        "ميرور ديتيل حماية PPF"
+      ]
+    },
     {
       "timestamp": "2026-12-19T03:21:12.380Z",
       "date": "2026-12-19",

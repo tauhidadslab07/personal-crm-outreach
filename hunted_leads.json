@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "lastUpdatedAt": "2026-12-19T03:21:11.703Z",
-  "totalHunted": 83,
+  "lastUpdatedAt": "2026-12-19T07:58:01.410Z",
+  "totalHunted": 85,
   "leads": [
     {
       "name": "System X Car Polish | Paint Protection Film (PPF) | Ceramic Coating | Wrapping | Painting in Dubai",
@@ -2397,10 +2397,66 @@
       "huntedDateBD": "2026-12-19",
       "syncedToCrm": true,
       "syncedAt": "2026-12-19T03:21:11.703Z"
+    },
+    {
+      "name": "Kaizen Detailers At your door Step Al Barsha",
+      "company": "Kaizen Detailers At your door Step Al Barsha",
+      "phone": "+971 56 328 5050",
+      "website": "https://www.kaizen-detailers.ae/",
+      "address": "131 - 3 39th St - Al Barsha Third - Al Barsha - Dubai - United Arab Emirates",
+      "city": "Dubai",
+      "country": "United Arab Emirates",
+      "rating": "",
+      "niche": "Car Coating Service",
+      "source": "Serper Google Maps API",
+      "notes": "Address: 131 - 3 39th St - Al Barsha Third - Al Barsha - Dubai - United Arab Emirates | Google Ads: Active (https://adstransparency.google.com/?region=AE&domain=kaizen-detailers.ae) | WhatsApp Direct: +971543720101 | Audit: Speed: 0.3s (<=3s OK), ConvTracking: Yes, Remarketing: NO, Mobile: Yes, Relevance: High, Page: Home Page",
+      "googleAdsActive": true,
+      "instagram": "https://instagram.com/kaizen_detailers_uae",
+      "whatsappNumber": "+971543720101",
+      "adsAudit": {
+        "loadTimeSec": 0.3,
+        "isFastUnder3s": true,
+        "hasConversionTracking": true,
+        "hasRemarketing": false,
+        "isMobileFriendly": true,
+        "isKeywordRelevant": true,
+        "landingPageType": "Home Page"
+      },
+      "shortReport": "Gaps: Missing Remarketing | Ads land on Home Page (No Dedicated LP) (Speed: 0.3s)",
+      "huntedDateBD": "2026-12-19",
+      "syncedToCrm": true,
+      "syncedAt": "2026-12-19T07:58:01.410Z"
+    },
+    {
+      "name": "ميرور ديتيل حماية PPF",
+      "company": "ميرور ديتيل حماية PPF",
+      "phone": "+966 55 695 2410",
+      "website": "https://mirrordetailsa.com/",
+      "address": "وادي الريحان, Al Qadisiyyah, Riyadh 13261, Saudi Arabia",
+      "city": "Riyadh",
+      "country": "United Arab Emirates",
+      "rating": "4.9",
+      "niche": "Car Coating Service",
+      "source": "Serper Google Maps API",
+      "notes": "Address: وادي الريحان, Al Qadisiyyah, Riyadh 13261, Saudi Arabia | Rating: 4.9★ (38 reviews) | Google Ads: Active (https://adstransparency.google.com/?region=SA&domain=mirrordetailsa.com) | Audit: Speed: 0.4s (<=3s OK), ConvTracking: Yes, Remarketing: Yes, Mobile: Yes, Relevance: High, Page: Home Page",
+      "googleAdsActive": true,
+      "adsAudit": {
+        "loadTimeSec": 0.4,
+        "isFastUnder3s": true,
+        "hasConversionTracking": true,
+        "hasRemarketing": true,
+        "isMobileFriendly": true,
+        "isKeywordRelevant": true,
+        "landingPageType": "Home Page"
+      },
+      "shortReport": "Gaps: Ads land on Home Page (No Dedicated LP) (Speed: 0.4s)",
+      "huntedDateBD": "2026-12-19",
+      "syncedToCrm": true,
+      "syncedAt": "2026-12-19T07:58:01.410Z"
     }
   ],
   "lastRunDateBD": "2026-12-19",
-  "lastRunCollected": 8,
+  "lastRunCollected": 2,
   "lastRunTarget": 10,
-  "lastRunAlert": "⚠️ আজকে 10টির মধ্যে মাত্র 8টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।"
+  "lastRunAlert": "⚠️ আজকে 10টির মধ্যে মাত্র 2টি নতুন লিড পাওয়া গেছে! ব্যাকআপ শহর/নিশ যোগ করার সময় হয়েছে।"
 }
