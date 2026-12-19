@@ -1,5 +1,73 @@
 [
   {
+    "id": "ad-upd-2026-12-19-a7myej",
+    "platform": "Server-Side Tracking",
+    "title": "EU infrastructure for server-side GTM",
+    "summary": "TAGGRS runs Google's standard server-side Tag Manager container, so your setup uses tooling your team already knows. Hosted in Europe, built to stay online.",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "taggrs.io",
+    "sourceUrl": "https://taggrs.io/infrastructure/",
+    "publishedDate": "2026-12-19",
+    "collectedAt": "2026-12-19T08:46:36.088Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-19-7zq231",
+    "platform": "Server-Side Tracking",
+    "title": "duplicate pixels, broken GA4/Meta events, lost click IDs",
+    "summary": "The original post also states that Meta's server-side Conversions API deduplication—preventing the same event from being counted twice—cannot be assessed by the ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "community.shopify.com",
+    "sourceUrl": "https://community.shopify.com/t/offer-free-tracking-check-for-shopify-stores-duplicate-pixels-broken-ga4-meta-events-lost-click-ids/742178",
+    "publishedDate": "2026-12-19",
+    "collectedAt": "2026-12-19T08:46:36.088Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-19-ssu249",
+    "platform": "Server-Side Tracking",
+    "title": "Snapchat Ads Tracking Checklist: Pixel, CAPI & GTM",
+    "summary": "20 checks to make Snapchat conversions match your backend: Snap Pixel in GTM, Conversions API v3 code, event_id dedup, ScCid capture and BigQuery checks.",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "linkedin.com",
+    "sourceUrl": "https://www.linkedin.com/pulse/snapchat-ads-tracking-checklist-20-checks-make-snap-conversions-alam-i6fnc",
+    "publishedDate": "2026-12-19",
+    "collectedAt": "2026-12-19T08:46:36.088Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
+    "id": "ad-upd-2026-12-19-bh9rf3",
+    "platform": "Server-Side Tracking",
+    "title": "Say \"Metrics\" to get my free Rapid Metrics trial 👇 ⠀ DM ...",
+    "summary": "What I set up for agencies and online stores: ✓ Google Tag Manager and GA4 e-commerce tracking ✓ Server-side tracking on Stape ✓ Meta Conversions API and ...",
+    "impact": "Review this update for potential impact on your tracking setup or local business ad campaigns.",
+    "sourceName": "google.com",
+    "sourceUrl": "https://www.google.com/goto?url=CAES0AEBxCJF1-jH_liXhh28lPn0oyiUtZ7oDDwufsCFP7NiE_MkOFC_heC9X75WUlzDrvtEyheWVBxikYlvm_CHqAYZ9_o7AM4E0jEIeJrstDKxeubMu4OuHqOohJGTAZXi5zuW5KRu-SUIkKdBGpp7ShgrAu3fwOqfhdlodY4FPlUmjjLECF4kA7Luxb1KtZQTUOy1eMUlfC1lu7n6KhtlP9RJrviThZWwv1YlZIrkQT0QBcV8Fm4TjbAMK2A-SgjDwlb6cOVaCr2W4x0jUMPWA1nm&gsessionid=oqhTturMfPneUD8UFtoGy2VpWlijKJ925f0jtQf2D8YPgVel5hYfFA",
+    "publishedDate": "2026-12-19",
+    "collectedAt": "2026-12-19T08:46:36.088Z",
+    "verified": true,
+    "isRead": false,
+    "tags": [
+      "Server-Side Tracking",
+      "24h Update"
+    ]
+  },
+  {
     "id": "ad-upd-2026-12-18-ro6n4i",
     "platform": "Google Ads",
     "title": "Here's how we help cities time traffic lights to cut emissions.",
